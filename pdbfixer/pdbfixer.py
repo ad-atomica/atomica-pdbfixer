@@ -788,6 +788,12 @@ class PDBFixer:
         self.registerTemplate(topology, positions, terminal)
         return True
 
+    def _hasTemplatedResidue(self, chain):
+        """Return whether any residue in a chain has a template."""
+        return any(
+            self._getTemplate(residue.name) is not None for residue in chain.residues()
+        )
+
     def _addAtomsToTopology(self, heavyAtomsOnly, omitUnknownMolecules):
         """Create a new Topology in which missing atoms have been added.
 
@@ -822,9 +828,7 @@ class PDBFixer:
             for res in self.topology.residues()
         ] * unit.nanometers
         for chain in self.topology.chains():
-            if omitUnknownMolecules and all(
-                self._getTemplate(residue.name) is None for residue in chain.residues()
-            ):
+            if omitUnknownMolecules and not self._hasTemplatedResidue(chain):
                 continue
             chainResidues = list(chain.residues())
             newChain = newTopology.addChain(chain.id)
@@ -1755,8 +1759,9 @@ class PDBFixer:
 
             # Report any rebuilt center whose final handedness differs from its template.
 
+            minimizedPositions = state.getPositions()
             _chirality.warnAboutChirality(
-                chiralCenters, state.getPositions(), stacklevel=2
+                chiralCenters, minimizedPositions, stacklevel=2
             )
 
             # Now create a new Topology, including all atoms from the original one and adding the missing atoms.
@@ -1765,10 +1770,20 @@ class PDBFixer:
                 self._addAtomsToTopology(False, False)
             )
 
-            # Copy over the minimized positions for the new atoms.
+            # Copy over the minimized positions for the new atoms.  Within a chain, both Topologies add the same
+            # new atoms in the same order.  The second keeps every chain, so its chain indices match self.topology;
+            # skip its new atoms in chains that relaxation omitted.
 
-            for a1, a2 in zip(newAtoms, newAtoms2):
-                newPositions2[a2.index] = state.getPositions()[a1.index]
+            relaxedChains = {
+                chain.index
+                for chain in self.topology.chains()
+                if self._hasTemplatedResidue(chain)
+            }
+            relaxedAtoms2 = [
+                atom for atom in newAtoms2 if atom.residue.chain.index in relaxedChains
+            ]
+            for a1, a2 in zip(newAtoms, relaxedAtoms2, strict=True):
+                newPositions2[a2.index] = minimizedPositions[a1.index]
             self.topology = newTopology2
             self.positions = newPositions2
 

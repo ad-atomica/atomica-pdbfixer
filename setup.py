@@ -76,6 +76,7 @@ setup(
     packages=find_packages(),
     package_data={"pdbfixer": find_package_data()},
     zip_safe=False,
+    python_requires=">=3.10",
     install_requires=["numpy", "openmm >= 8.2", 'legacy-cgi; python_version >= "3.13"'],
     entry_points={"console_scripts": ["pdbfixer = pdbfixer.pdbfixer:main"]},
 )

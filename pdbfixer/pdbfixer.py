@@ -1622,7 +1622,7 @@ class PDBFixer:
         self.missingAtoms = missingAtoms
         self.missingTerminals = missingTerminals
 
-    def addMissingAtoms(self, seed=None):
+    def addMissingAtoms(self, seed=None, minimizer=None):
         """Add all missing heavy atoms, as specified by the missingAtoms, missingTerminals, and missingResidues fields.
 
         Parameters
@@ -1630,6 +1630,10 @@ class PDBFixer:
         seed : int
             Integer to set the random seed number of the integrator used in the minimization of the
             coordinates of the newly-added atoms.
+        minimizer : callable, optional, default=None
+            Called with an OpenMM Context to minimize its energy in place, after the initial placement and
+            again after any clash recovery.  Existing atoms have zero mass and must stay fixed.  The return
+            value is ignored.  If None, openmm.LocalEnergyMinimizer.minimize is used.
 
         Notes
         -----
@@ -1709,6 +1713,8 @@ class PDBFixer:
 
             # Do an energy minimization.
 
+            if minimizer is None:
+                minimizer = mm.LocalEnergyMinimizer.minimize
             integrator = mm.LangevinIntegrator(
                 300 * unit.kelvin, 10 / unit.picosecond, 5 * unit.femtosecond
             )
@@ -1719,7 +1725,7 @@ class PDBFixer:
             else:
                 context = mm.Context(system, integrator, self.platform)
             context.setPositions(newPositions)
-            mm.LocalEnergyMinimizer.minimize(context)
+            minimizer(context)
             state = context.getState(getPositions=True)
             if newTopology.getNumResidues() > 1:
                 # When looking for pairs of atoms that are too close to each other, exclude pairs that
@@ -1754,7 +1760,7 @@ class PDBFixer:
                                 break
                     context.setState(state)
                     context.setParameter("C", 1.0)
-                    mm.LocalEnergyMinimizer.minimize(context)
+                    minimizer(context)
                     state = context.getState(getPositions=True)
 
             # Report any rebuilt center whose final handedness differs from its template.

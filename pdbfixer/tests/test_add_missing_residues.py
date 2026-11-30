@@ -2,9 +2,18 @@ import io
 from pathlib import Path
 
 import numpy as np
-from openmm import LocalEnergyMinimizer, Platform, unit
+import pytest
+from openmm import (
+    HarmonicBondForce,
+    LocalEnergyMinimizer,
+    Platform,
+    System,
+    app,
+    unit,
+)
 
 import pdbfixer
+from pdbfixer._links import addLinkBonds
 
 # SEQRES starts two residues before the first resolved residue (ALA 1), so the
 # residues built at the N terminus should be numbered -1 and 0.
@@ -37,25 +46,32 @@ def test_negative_residue_ids():
     assert ids == ["-1", "0", "1", "2", "3"]
 
 
-def test_copies_minimized_positions_to_the_corresponding_rebuilt_atoms(monkeypatch):
-    fixer = pdbfixer.PDBFixer(
+def _mixedChainGapsFixer():
+    return pdbfixer.PDBFixer(
         filename=(Path(__file__).parent / "data" / "mixed-chain-gaps.pdb").as_posix(),
         platform=Platform.getPlatformByName("Reference"),
     )
+
+
+def _atomKey(atom):
+    return atom.residue.chain.id, atom.residue.id, atom.name
+
+
+def _positionsByAtom(atoms, positions):
+    return {
+        _atomKey(atom): positions[atom.index].value_in_unit(unit.nanometer)
+        for atom in atoms
+    }
+
+
+def test_copies_minimized_positions_to_the_corresponding_rebuilt_atoms(monkeypatch):
+    fixer = _mixedChainGapsFixer()
     fixer.findMissingResidues()
     fixer.findMissingAtoms()
 
-    def positionsByAtom(atoms, positions):
-        return {
-            (atom.residue.chain.id, atom.residue.id, atom.name): positions[
-                atom.index
-            ].value_in_unit(unit.nanometer)
-            for atom in atoms
-        }
-
-    original = positionsByAtom(fixer.topology.atoms(), fixer.positions)
+    original = _positionsByAtom(fixer.topology.atoms(), fixer.positions)
     _, placedPositions, placedAtoms, _ = fixer._addAtomsToTopology(False, False)
-    placed = positionsByAtom(placedAtoms, placedPositions)
+    placed = _positionsByAtom(placedAtoms, placedPositions)
     _, _, relaxedAtoms, _ = fixer._addAtomsToTopology(True, True)
     minimized = {}
     minimize = LocalEnergyMinimizer.minimize
@@ -63,12 +79,12 @@ def test_copies_minimized_positions_to_the_corresponding_rebuilt_atoms(monkeypat
     def captureMinimum(context, *args, **kwargs):
         minimize(context, *args, **kwargs)
         positions = context.getState(getPositions=True).getPositions()
-        minimized.update(positionsByAtom(relaxedAtoms, positions))
+        minimized.update(_positionsByAtom(relaxedAtoms, positions))
 
     monkeypatch.setattr(LocalEnergyMinimizer, "minimize", staticmethod(captureMinimum))
     fixer.addMissingAtoms(seed=1)
 
-    returned = positionsByAtom(fixer.topology.atoms(), fixer.positions)
+    returned = _positionsByAtom(fixer.topology.atoms(), fixer.positions)
     assert returned.keys() == original.keys() | placed.keys()
     relaxed = minimized.keys()
     unrelaxed = placed.keys() - relaxed
@@ -81,3 +97,70 @@ def test_copies_minimized_positions_to_the_corresponding_rebuilt_atoms(monkeypat
         np.testing.assert_array_equal(returned[key], placed[key], err_msg=str(key))
     for key, position in original.items():
         np.testing.assert_array_equal(returned[key], position, err_msg=str(key))
+
+
+def test_gives_a_link_to_an_untemplated_residue_one_bond_term():
+    fixer = _mixedChainGapsFixer()
+    # Give MSE a PDBFixer template but not a soft.xml one, and rebuild its CE.  Chain A then has a templated
+    # observed residue, so relaxation includes it.
+    template = app.Modeller(fixer.topology, fixer.positions)
+    template.delete([r for r in template.topology.residues() if r.name != "MSE"])
+    fixer.registerTemplate(template.topology, template.positions)
+    modeller = app.Modeller(fixer.topology, fixer.positions)
+    modeller.delete([atom for atom in modeller.topology.atoms() if atom.name == "CE"])
+    fixer.topology = modeller.topology
+    fixer.positions = modeller.positions
+    fixer.findMissingResidues()
+    fixer.findMissingAtoms()
+    relaxedTopology, _, _, _ = fixer._addAtomsToTopology(True, True)
+    atoms = {_atomKey(atom): atom.index for atom in relaxedTopology.atoms()}
+    terms = []
+
+    def captureBondTerms(context):
+        if not terms:
+            force = next(
+                f
+                for f in context.getSystem().getForces()
+                if isinstance(f, HarmonicBondForce)
+            )
+            terms.extend(force.getBondParameters(i) for i in range(force.getNumBonds()))
+        LocalEnergyMinimizer.minimize(context)
+
+    fixer.addMissingAtoms(seed=1, minimizer=captureBondTerms)
+    parameters = {frozenset(term[:2]): term[2:] for term in terms}
+    assert len(parameters) == len(terms)
+    link = parameters[frozenset((atoms["A", "1", "C"], atoms["A", "2", "N"]))]
+    # The soft.xml C-N peptide term.
+    assert link[0].value_in_unit(unit.nanometer) == pytest.approx(0.1335)
+    assert link[1].value_in_unit(
+        unit.kilojoules_per_mole / unit.nanometer**2
+    ) == pytest.approx(10000)
+    # The rebuilt Se-CE bond inside MSE gets no term.
+    assert frozenset((atoms["A", "1", "SE"], atoms["A", "1", "CE"])) not in parameters
+
+
+def test_link_bond_terms_need_a_new_atom_and_skip_repeated_links():
+    # The relaxation topology repeats some links between existing atoms, such as an observed MSE C to ALA N bond.
+    # No current path repeats a link to a new atom, but if one did, it must still get only one term.
+    topology = app.Topology()
+    chain = topology.addChain()
+    carbon = topology.addAtom(
+        "C", app.element.carbon, topology.addResidue("MSE", chain)
+    )
+    nitrogen = topology.addAtom(
+        "N", app.element.nitrogen, topology.addResidue("ALA", chain)
+    )
+    topology.addBond(carbon, nitrogen)
+    topology.addBond(carbon, nitrogen)
+
+    def countTerms(newAtoms):
+        system = System()
+        system.addParticle(0.0)
+        system.addParticle(0.0)
+        force = HarmonicBondForce()
+        system.addForce(force)
+        addLinkBonds(system, topology, newAtoms)
+        return force.getNumBonds()
+
+    assert countTerms([nitrogen]) == 1
+    assert countTerms([]) == 0

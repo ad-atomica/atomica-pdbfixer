@@ -54,7 +54,7 @@ from openmm.app.internal.compiled import matchResidueToTemplate as matchResidue
 from openmm.app.internal.pdbstructure import PdbStructure
 from openmm.app.internal.pdbx.reader.PdbxReader import PdbxReader
 
-from . import _chirality
+from . import _chirality, _links
 
 substitutions = {
     "2AS": "ASP",
@@ -1682,6 +1682,10 @@ class PDBFixer:
 
             forcefield = self._createForceField(newTopology, False)
             system = forcefield.createSystem(newTopology)
+
+            # Hold new atoms to residues without a soft force field template.
+
+            _links.addLinkBonds(system, newTopology, newAtoms)
 
             # Set any previously existing atoms to be massless, they so won't move.
 

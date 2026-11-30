@@ -15,13 +15,20 @@ keep their initial placement.
 Templated residues inserted into an omitted chain stay unrelaxed. When chain
 A of the issue fixture was included in relaxation, the soft force field
 supplied no bond term between A:MSE1 C and A:ALA2 N. Their distance grew
-from 0.51 nm at placement to 0.78 nm after relaxation.
+from 0.50 nm at placement to 0.78 nm after relaxation. The issue #9 report
+could not reproduce 0.78 nm with seed 1 and measured 0.351 nm.
 This departs from the issue's first proposed step, which belongs in a
 separate fix that also adds that bond term. When no relaxed chain gains
 atoms, `addMissingAtoms()` returns before building the returned structure, so
 such a residue is not added at all. That predates this fix and is also
 tracked in the follow-up issue.
 [Follow-up issue #9](https://github.com/ad-atomica/atomica-pdbfixer/issues/9)
+
+The fix for issue #9 relaxes every chain that gains atoms, which made this
+fix's chain filter in the coordinate copy unable to drop any atom. That fix
+removes the filter, inlines `_hasTemplatedResidue()` back into
+`_addAtomsToTopology()`, and keeps `zip(strict=True)`. See
+[the issue #9 report](2026-11-30-relax-inserted-residues.md).
 
 ## References
 
@@ -36,6 +43,9 @@ on PDBFixer 1.12. [Fork issue #7](https://github.com/ad-atomica/atomica-pdbfixer
 | `fix: copy minimized coordinates to the corresponding rebuilt atom` | Name the chain filter `_hasTemplatedResidue()`. Before copying, drop new atoms of chains that relaxation omitted from the returned structure's list, and pair the two lists with `zip(..., strict=True)`. Read the minimized positions from the state once instead of once per copied atom. Add a coordinate-level regression and its `mixed-chain-gaps.pdb` fixture. | New atoms in an omitted chain shifted the positional copy for later chains. |
 
 ## Reapplying after an upstream update
+
+With the issue #9 fix applied, skip steps 1 to 3. Follow that report
+instead, and keep step 4 for the strict `zip()`.
 
 1. Run the regression below against the updated `addMissingAtoms()`. If
    upstream relaxes all 18 new atoms, update the test's two chain-membership
@@ -70,7 +80,9 @@ after each minimization and compares every relaxed new
 atom's position at the last minimum with its returned position. It checks
 that the returned structure contains every original and newly placed atom,
 that chain A's new atoms keep their initial placement, and that retained
-atoms keep their original coordinates.
+atoms keep their original coordinates. With the issue #9 fix applied, the
+regression instead expects chain A's new atoms to be relaxed. See that
+report.
 
 ```sh
 mise run setup

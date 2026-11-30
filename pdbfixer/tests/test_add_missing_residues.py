@@ -65,7 +65,7 @@ def _positionsByAtom(atoms, positions):
     }
 
 
-def test_copies_minimized_positions_to_the_corresponding_rebuilt_atoms(monkeypatch):
+def test_copies_minimized_positions_to_the_corresponding_rebuilt_atoms():
     fixer = _mixedChainGapsFixer()
     fixer.findMissingResidues()
     fixer.findMissingAtoms()
@@ -75,35 +75,56 @@ def test_copies_minimized_positions_to_the_corresponding_rebuilt_atoms(monkeypat
     placed = _positionsByAtom(placedAtoms, placedPositions)
     _, _, relaxedAtoms, _ = fixer._addAtomsToTopology(True, True)
     minimized = {}
-    minimize = LocalEnergyMinimizer.minimize
 
-    def captureMinimum(context, *args, **kwargs):
-        minimize(context, *args, **kwargs)
+    def captureMinimum(context):
+        LocalEnergyMinimizer.minimize(context)
         positions = context.getState(getPositions=True).getPositions()
         minimized.update(_positionsByAtom(relaxedAtoms, positions))
 
-    monkeypatch.setattr(LocalEnergyMinimizer, "minimize", staticmethod(captureMinimum))
-    fixer.addMissingAtoms(seed=1)
+    fixer.addMissingAtoms(seed=1, minimizer=captureMinimum)
 
     returned = _positionsByAtom(fixer.topology.atoms(), fixer.positions)
     assert returned.keys() == original.keys() | placed.keys()
-    relaxed = minimized.keys()
-    unrelaxed = placed.keys() - relaxed
-    # Chain A precedes chain B but has no templated residue, so relaxation omits it.
-    assert {chain for chain, _, _ in relaxed} == {"B"}
-    assert {chain for chain, _, _ in unrelaxed} == {"A"}
-    for key in relaxed:
-        np.testing.assert_array_equal(returned[key], minimized[key], err_msg=str(key))
-    for key in unrelaxed:
-        np.testing.assert_array_equal(returned[key], placed[key], err_msg=str(key))
+    # Chain A precedes chain B and has no templated observed residue.
+    assert {chain for chain, _, _ in placed} == {"A", "B"}
+    assert minimized.keys() == placed.keys()
+    for key, position in minimized.items():
+        np.testing.assert_array_equal(returned[key], position, err_msg=str(key))
     for key, position in original.items():
         np.testing.assert_array_equal(returned[key], position, err_msg=str(key))
 
 
+def test_adds_residue_inserted_into_a_chain_without_templated_residues():
+    fixer = _mixedChainGapsFixer()
+    fixer.findMissingResidues()
+    # Fill only chain A's gap, so no chain with a templated observed residue gains atoms.
+    chainA = next(chain.index for chain in fixer.topology.chains() if chain.id == "A")
+    fixer.missingResidues = {
+        key: names for key, names in fixer.missingResidues.items() if key[0] == chainA
+    }
+    fixer.findMissingAtoms()
+    fixer.addMissingAtoms(seed=1)
+    residues = [
+        (residue.name, residue.id)
+        for residue in fixer.topology.residues()
+        if residue.chain.id == "A"
+    ]
+    assert residues == [("MSE", "1"), ("ALA", "2")]
+
+
+def test_bonds_inserted_residue_to_its_untemplated_neighbor():
+    fixer = _mixedChainGapsFixer()
+    fixer.findMissingResidues()
+    fixer.findMissingAtoms()
+    fixer.addMissingAtoms(seed=1)
+    positions = _positionsByAtom(fixer.topology.atoms(), fixer.positions)
+    distance = np.linalg.norm(positions["A", "1", "C"] - positions["A", "2", "N"])
+    assert distance == pytest.approx(0.1335, abs=0.01)
+
+
 def test_gives_a_link_to_an_untemplated_residue_one_bond_term():
     fixer = _mixedChainGapsFixer()
-    # Give MSE a PDBFixer template but not a soft.xml one, and rebuild its CE.  Chain A then has a templated
-    # observed residue, so relaxation includes it.
+    # Give MSE a PDBFixer template but not a soft.xml one, so its deleted CE is rebuilt.
     template = app.Modeller(fixer.topology, fixer.positions)
     template.delete([r for r in template.topology.residues() if r.name != "MSE"])
     fixer.registerTemplate(template.topology, template.positions)

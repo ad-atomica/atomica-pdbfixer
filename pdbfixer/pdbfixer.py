@@ -788,12 +788,6 @@ class PDBFixer:
         self.registerTemplate(topology, positions, terminal)
         return True
 
-    def _hasTemplatedResidue(self, chain):
-        """Return whether any residue in a chain has a template."""
-        return any(
-            self._getTemplate(residue.name) is not None for residue in chain.residues()
-        )
-
     def _addAtomsToTopology(self, heavyAtomsOnly, omitUnknownMolecules):
         """Create a new Topology in which missing atoms have been added.
 
@@ -802,7 +796,7 @@ class PDBFixer:
         heavyAtomsOnly : bool
             If True, only heavy atoms will be added to the topology.
         omitUnknownMolecules : bool
-            If True, unknown molecules will be omitted from the topology.
+            If True, chains with neither a templated residue nor residues to insert will be omitted from the topology.
 
         Returns
         -------
@@ -827,8 +821,18 @@ class PDBFixer:
             self._computeResidueCenter(res).value_in_unit(unit.nanometers)
             for res in self.topology.residues()
         ] * unit.nanometers
+        # Keep chains that gain inserted residues.  findMissingAtoms() only records missing atoms and terminals in
+        # templated residues, so every chain that gains atoms is in the Topology.
+        chainsWithInsertions = {chainIndex for chainIndex, _ in self.missingResidues}
         for chain in self.topology.chains():
-            if omitUnknownMolecules and not self._hasTemplatedResidue(chain):
+            if (
+                omitUnknownMolecules
+                and chain.index not in chainsWithInsertions
+                and all(
+                    self._getTemplate(residue.name) is None
+                    for residue in chain.residues()
+                )
+            ):
                 continue
             chainResidues = list(chain.residues())
             newChain = newTopology.addChain(chain.id)
@@ -1780,19 +1784,10 @@ class PDBFixer:
                 self._addAtomsToTopology(False, False)
             )
 
-            # Copy over the minimized positions for the new atoms.  Within a chain, both Topologies add the same
-            # new atoms in the same order.  The second keeps every chain, so its chain indices match self.topology;
-            # skip its new atoms in chains that relaxation omitted.
+            # Copy over the minimized positions for the new atoms.  Every chain that gains atoms is relaxed, so
+            # both Topologies add the same new atoms in the same order.
 
-            relaxedChains = {
-                chain.index
-                for chain in self.topology.chains()
-                if self._hasTemplatedResidue(chain)
-            }
-            relaxedAtoms2 = [
-                atom for atom in newAtoms2 if atom.residue.chain.index in relaxedChains
-            ]
-            for a1, a2 in zip(newAtoms, relaxedAtoms2, strict=True):
+            for a1, a2 in zip(newAtoms, newAtoms2, strict=True):
                 newPositions2[a2.index] = minimizedPositions[a1.index]
             self.topology = newTopology2
             self.positions = newPositions2

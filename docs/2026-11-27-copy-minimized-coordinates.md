@@ -1,5 +1,14 @@
 # Copy minimized coordinates to the corresponding rebuilt atom
 
+**Partly superseded.** The [issue #9 fix](2026-11-30-relax-inserted-residues.md)
+relaxes every chain that gains atoms. It removes this fix's chain filter from
+the coordinate copy, inlines `_hasTemplatedResidue()` back into
+`_addAtomsToTopology()`, and keeps `zip(strict=True)`. With it applied, the
+regression expects chain A's new atoms to be relaxed, and only step 4 under
+"Reapplying after an upstream update" still applies. Measured with seed 1,
+the A:MSE1 C to A:ALA2 N distance is 0.50 nm at placement and 0.351 nm after
+relaxation without a link bond term, not the 0.51 nm and 0.78 nm below.
+
 ## Intent
 
 `addMissingAtoms()` builds one topology for relaxation and another for the

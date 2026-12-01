@@ -69,13 +69,14 @@ relaxing its chains without the term leaves the inserted residue detached.
 The regressions are in `pdbfixer/tests/test_links.py`. The first uses
 `pdbfixer/tests/data/mixed-chain-gaps.pdb` on the Reference platform with
 seed 1. It registers an MSE template copied from the fixture and deletes its
-CE, so chain A has a templated observed residue and is relaxed. Through the
-`minimizer` argument, it checks that no atom pair has two terms, that the
-MSE1 C to ALA2 N term has the C–N parameters, and that the rebuilt Se–CE
-bond gets no term. The second calls `addLinkBondTerms()` on a two-atom
-topology with one link. It checks that the link gets a term when it involves
-a new atom and none otherwise. The third checks that the term's constants
-match the C–N bond in `soft.xml`.
+CE, so MSE gains a rebuilt atom. Before the issue #9 fix, the template was
+also what made chain A part of the relaxation. Through the `minimizer`
+argument, it checks that no atom pair has two terms, that the MSE1 C to ALA2
+N term has the C–N parameters, and that the rebuilt Se–CE bond gets no term.
+The second calls `addLinkBondTerms()` on a two-atom topology with one link.
+It checks that the link gets a term when it involves a new atom and none
+otherwise. The third checks that the term's constants match the C–N bond in
+`soft.xml`.
 
 ```sh
 mise run setup

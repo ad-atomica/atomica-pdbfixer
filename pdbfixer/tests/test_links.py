@@ -20,8 +20,7 @@ def test_gives_a_link_to_an_untemplated_residue_one_bond_term():
         filename=(Path(__file__).parent / "data" / "mixed-chain-gaps.pdb").as_posix(),
         platform=Platform.getPlatformByName("Reference"),
     )
-    # Give MSE a PDBFixer template but not a soft.xml one, and rebuild its CE.  Chain A then has a templated
-    # observed residue, so relaxation includes it.
+    # Give MSE a PDBFixer template but not a soft.xml one, so its deleted CE is rebuilt.
     template = app.Modeller(fixer.topology, fixer.positions)
     template.delete([r for r in template.topology.residues() if r.name != "MSE"])
     fixer.registerTemplate(template.topology, template.positions)

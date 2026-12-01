@@ -122,6 +122,37 @@ def test_bonds_inserted_residue_to_its_untemplated_neighbor():
     assert distance == pytest.approx(0.1335, abs=0.01)
 
 
+def _repairChainFragment(filename):
+    fixer = pdbfixer.PDBFixer(
+        filename=str(Path(__file__).parent / "data" / filename),
+        platform=Platform.getPlatformByName("Reference"),
+    )
+    fixer.findMissingResidues()
+    fixer.findMissingAtoms()
+    # The fragments end at cuts through intact peptides. Repair only the missing side-chain atom.
+    fixer.missingTerminals.clear()
+    fixer.addMissingAtoms(seed=1)
+    bonds = [{_atomKey(a), _atomKey(b)} for a, b in fixer.topology.bonds()]
+    return _positionsByAtom(fixer.topology.atoms(), fixer.positions), bonds
+
+
+def test_rebuilds_a_disulfide_to_a_chain_with_no_missing_atoms():
+    positions, bonds = _repairChainFragment("4ins-disulfide.pdb")
+    partner = ("A", "7", "SG")
+    rebuilt = ("B", "7", "SG")
+    assert {partner, rebuilt} in bonds
+    distance = np.linalg.norm(positions[partner] - positions[rebuilt])
+    assert distance == pytest.approx(0.20, abs=0.02)
+
+
+def test_relaxes_a_rebuilt_carbon_in_a_sugar_linked_asparagine():
+    positions, bonds = _repairChainFragment("1f88-glycosylated-asn.pdb")
+    assert {("A", "15", "ND2"), ("C", "1", "C1")} in bonds
+    # Position of the omitted CG in deposited 1F88, in nm.
+    deposited = [3.8407, 0.2253, -2.7128]
+    assert np.linalg.norm(positions["A", "15", "CG"] - deposited) < 0.03
+
+
 def test_gives_a_link_to_an_untemplated_residue_one_bond_term():
     fixer = _mixedChainGapsFixer()
     # Give MSE a PDBFixer template but not a soft.xml one, so its deleted CE is rebuilt.

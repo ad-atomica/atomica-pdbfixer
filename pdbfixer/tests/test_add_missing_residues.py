@@ -1,4 +1,5 @@
 import io
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -37,6 +38,113 @@ def test_negative_residue_ids():
     fixer.addMissingAtoms(seed=0)
     ids = [residue.id for residue in fixer.topology.residues()]
     assert ids == ["-1", "0", "1", "2", "3"]
+
+
+# Backbone atoms of one ALA. Rotating it 180 degrees about z puts N on the +x side, opposite the N-terminal fallback direction.
+ALA_ATOMS = [
+    ("N", -1.2, 0.0),
+    ("CA", 0.0, 0.0),
+    ("C", 1.2, 0.4),
+    ("O", 1.4, 1.6),
+    ("CB", 0.0, -1.5),
+]
+
+
+def _pdbLine(serial, name, residueId, x, y):
+    return (
+        f"ATOM  {serial:5}  {name:<3} ALA A{residueId:4}    "
+        f"{x:8.3f}{y:8.3f}{0:8.3f}  1.00 20.00           {name[0]}"
+    )
+
+
+def _fixerWithObservedResidues(sequence, residues):
+    """Build a fixer for chain A whose SEQRES is sequence and whose observed ALA residues are (id, x offset in angstroms, rotated)."""
+    lines = [f"SEQRES   1 A{len(sequence.split()):5}  {sequence}"]
+    for residueId, xOffset, rotated in residues:
+        sign = -1 if rotated else 1
+        for name, x, y in ALA_ATOMS:
+            lines.append(
+                _pdbLine(len(lines), name, residueId, sign * x + xOffset, sign * y)
+            )
+    pdb = "\n".join(lines + ["END", ""])
+    fixer = pdbfixer.PDBFixer(
+        pdbfile=io.StringIO(pdb), platform=Platform.getPlatformByName("Reference")
+    )
+    fixer.findMissingResidues()
+    fixer.findMissingAtoms()
+    return fixer
+
+
+def _assertPeptideBonds(fixer, residueNames):
+    residues = list(fixer.topology.residues())
+    assert [residue.name for residue in residues] == residueNames
+    assert [residue.id for residue in residues] == [
+        str(i) for i in range(1, len(residueNames) + 1)
+    ]
+    positions = _positionsByAtom(fixer.topology.atoms(), fixer.positions)
+    bonds = {frozenset((_atomKey(a), _atomKey(b))) for a, b in fixer.topology.bonds()}
+    for i in range(1, len(residueNames)):
+        carbon, nitrogen = ("A", str(i), "C"), ("A", str(i + 1), "N")
+        assert frozenset((carbon, nitrogen)) in bonds
+        distance = np.linalg.norm(positions[carbon] - positions[nitrogen])
+        assert distance == pytest.approx(linkBondLength, abs=0.02)
+
+
+# Bound iterations so a test fails promptly if placement produces NaNs.
+_boundedMinimize = partial(LocalEnergyMinimizer.minimize, maxIterations=1000)
+
+TERMINAL_CASES = pytest.mark.parametrize(
+    ("sequence", "observedId"),
+    [
+        ("ALA ALA", 1),
+        ("GLY ALA", 2),
+        ("GLY GLY ALA ALA ALA", 3),
+    ],
+    ids=["c-terminal", "n-terminal", "multiple-at-both-ends"],
+)
+ORIENTATIONS = pytest.mark.parametrize(
+    "rotated", [False, True], ids=["aligned", "rotated"]
+)
+
+
+@TERMINAL_CASES
+@ORIENTATIONS
+def test_adds_terminal_residues_to_single_residue_structure(
+    sequence, observedId, rotated
+):
+    fixer = _fixerWithObservedResidues(sequence, [(observedId, 0.0, rotated)])
+    fixer.addMissingAtoms(seed=1, minimizer=_boundedMinimize)
+    _assertPeptideBonds(fixer, sequence.split())
+
+
+@TERMINAL_CASES
+@ORIENTATIONS
+def test_places_single_residue_termini_on_opposite_sides(sequence, observedId, rotated):
+    fixer = _fixerWithObservedResidues(sequence, [(observedId, 0.0, rotated)])
+    topology, positions, _, _ = fixer._addAtomsToTopology(False, False)
+
+    def centerX(residue):
+        return np.mean(
+            [
+                positions[atom.index].value_in_unit(unit.nanometer)[0]
+                for atom in residue.atoms()
+            ]
+        )
+
+    residues = list(topology.residues())
+    observedX = centerX(residues[observedId - 1])
+    # Without a neighboring residue, N-terminal residues go toward -x and C-terminal residues toward +x.
+    assert all(centerX(residue) < observedX for residue in residues[: observedId - 1])
+    assert all(centerX(residue) > observedX for residue in residues[observedId:])
+
+
+def test_adds_residue_between_the_only_two_observed_residues():
+    # The flanking centers are symmetric about the gap midpoint, so their contributions cancel exactly.
+    fixer = _fixerWithObservedResidues(
+        "ALA ALA ALA", [(1, -3.0, False), (3, 3.0, False)]
+    )
+    fixer.addMissingAtoms(seed=1, minimizer=_boundedMinimize)
+    _assertPeptideBonds(fixer, ["ALA", "ALA", "ALA"])
 
 
 def _loadFixer(filename):

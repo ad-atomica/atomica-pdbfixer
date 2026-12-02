@@ -457,8 +457,11 @@ def _dihedralRotation(points, angle):
     )
 
 
-def _findUnoccupiedDirection(point, positions):
-    """Given a point in space and a list of atom positions, find the direction in which the local density of atoms is lowest."""
+def _findUnoccupiedDirection(point, positions, fallbackDirection=(0, 0, 0)):
+    """Given a point in space and a list of atom positions, find the direction in which the local density of atoms is lowest.
+
+    Return fallbackDirection, which should be a unit vector or zero, when the position contributions sum exactly to zero.
+    """
 
     point = point.value_in_unit(unit.nanometers)
     direction = mm.Vec3(0, 0, 0)
@@ -468,8 +471,10 @@ def _findUnoccupiedDirection(point, positions):
         if distance > 0.1:
             distance2 = distance * distance
             direction -= delta / (distance2 * distance2)
-    direction /= unit.norm(direction)
-    return direction
+    norm = unit.norm(direction)
+    if norm == 0:
+        return mm.Vec3(*fallbackDirection)
+    return direction / norm
 
 
 class PDBFixer:
@@ -849,12 +854,17 @@ class PDBFixer:
                         startPosition = self._computeResidueCenter(
                             chainResidues[indexInChain - 1]
                         )
+                        # If the contributions cancel exactly, the default zero direction places residues along the line between the flanking centers.
                         loopDirection = _findUnoccupiedDirection(
                             (startPosition + endPosition) / 2, residueCenters
                         )
                     else:
                         outward = (
-                            _findUnoccupiedDirection(endPosition, residueCenters)
+                            _findUnoccupiedDirection(
+                                endPosition,
+                                residueCenters,
+                                fallbackDirection=(-1, 0, 0),
+                            )
                             * unit.nanometers
                         )
                         norm = unit.norm(outward)
@@ -977,7 +987,11 @@ class PDBFixer:
                     if len(insertHere) > 0:
                         startPosition = self._computeResidueCenter(residue)
                         outward = (
-                            _findUnoccupiedDirection(startPosition, residueCenters)
+                            _findUnoccupiedDirection(
+                                startPosition,
+                                residueCenters,
+                                fallbackDirection=(1, 0, 0),
+                            )
                             * unit.nanometers
                         )
                         norm = unit.norm(outward)

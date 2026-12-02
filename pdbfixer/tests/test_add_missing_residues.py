@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from openmm import LocalEnergyMinimizer, Platform, unit
+from openmm import LocalEnergyMinimizer, Platform, app, unit
 
 import pdbfixer
 from pdbfixer._links import linkBondLength
@@ -57,6 +57,12 @@ def _pdbLine(serial, name, residueId, x, y):
     )
 
 
+def _parseFixer(pdb):
+    return pdbfixer.PDBFixer(
+        pdbfile=io.StringIO(pdb), platform=Platform.getPlatformByName("Reference")
+    )
+
+
 def _fixerWithObservedResidues(sequence, residues):
     """Build a fixer for chain A whose SEQRES is sequence and whose observed ALA residues are (id, x offset in angstroms, rotated)."""
     lines = [f"SEQRES   1 A{len(sequence.split()):5}  {sequence}"]
@@ -66,10 +72,7 @@ def _fixerWithObservedResidues(sequence, residues):
             lines.append(
                 _pdbLine(len(lines), name, residueId, sign * x + xOffset, sign * y)
             )
-    pdb = "\n".join(lines + ["END", ""])
-    fixer = pdbfixer.PDBFixer(
-        pdbfile=io.StringIO(pdb), platform=Platform.getPlatformByName("Reference")
-    )
+    fixer = _parseFixer("\n".join(lines + ["END", ""]))
     fixer.findMissingResidues()
     fixer.findMissingAtoms()
     return fixer
@@ -147,9 +150,12 @@ def test_adds_residue_between_the_only_two_observed_residues():
     _assertPeptideBonds(fixer, ["ALA", "ALA", "ALA"])
 
 
+DATA = Path(__file__).parent / "data"
+
+
 def _loadFixer(filename):
     return pdbfixer.PDBFixer(
-        filename=(Path(__file__).parent / "data" / filename).as_posix(),
+        filename=(DATA / filename).as_posix(),
         platform=Platform.getPlatformByName("Reference"),
     )
 
@@ -245,6 +251,71 @@ def test_bonds_inserted_residue_to_its_untemplated_neighbor():
     positions = _positionsByAtom(fixer.topology.atoms(), fixer.positions)
     distance = np.linalg.norm(positions["A", "1", "C"] - positions["A", "2", "N"])
     assert distance == pytest.approx(linkBondLength, abs=0.01)
+
+
+GLY_BEFORE_MSE = (DATA / "gly-before-mse.pdb").read_text()
+MSE_RECORDS = "".join(
+    line
+    for line in GLY_BEFORE_MSE.splitlines(True)
+    if line.startswith(("HETATM", "CONECT"))
+)
+
+
+def _linksBetween(topology, residue1, residue2):
+    """Return (name in residue1, name in residue2) for each bond between residues given as (chain id, residue id)."""
+    links = []
+    for atom1, atom2 in topology.bonds():
+        for a1, a2 in ((atom1, atom2), (atom2, atom1)):
+            if _atomKey(a1)[:2] == residue1 and _atomKey(a2)[:2] == residue2:
+                links.append((a1.name, a2.name))
+    return links
+
+
+def test_bonds_residue_inserted_before_nonstandard_amino_acid():
+    fixer = _parseFixer(GLY_BEFORE_MSE)
+    fixer.findMissingResidues()
+    assert fixer.missingResidues == {(0, 0): ["GLY"]}
+    fixer.findMissingAtoms()
+    fixer.addMissingAtoms(seed=1, minimizer=_boundedMinimize)
+
+    assert _linksBetween(fixer.topology, ("A", "1"), ("A", "2")) == [("C", "N")]
+    positions = _positionsByAtom(fixer.topology.atoms(), fixer.positions)
+    distance = np.linalg.norm(positions["A", "1", "C"] - positions["A", "2", "N"])
+    assert distance == pytest.approx(linkBondLength, abs=0.01)
+
+
+def test_does_not_bond_observed_residues_across_an_empty_insertion():
+    # Serials start at 9 so they do not clash with the MSE CONECT records.
+    ala = [_pdbLine(9 + i, name, 1, x, y) for i, (name, x, y) in enumerate(ALA_ATOMS)]
+    fixer = _parseFixer(
+        "\n".join(["SEQRES   1 A    2  ALA MSE", *ala, MSE_RECORDS + "END", ""])
+    )
+    fixer.missingResidues = {(0, 1): []}
+    fixer.findMissingAtoms()
+    topology, _, _, _ = fixer._addAtomsToTopology(False, False)
+    assert _linksBetween(topology, ("A", "1"), ("A", "2")) == []
+
+
+def test_does_not_bond_inserted_residue_to_a_nonstandard_residue_without_ca():
+    fixer = _parseFixer(GLY_BEFORE_MSE.replace(" CA  MSE", " CX  MSE"))
+    fixer.findMissingResidues()
+    assert fixer.missingResidues == {(0, 0): ["GLY"]}
+    fixer.findMissingAtoms()
+    topology, _, _, _ = fixer._addAtomsToTopology(False, False)
+    assert _linksBetween(topology, ("A", "1"), ("A", "2")) == []
+
+
+def test_bonds_residue_to_an_inserted_nonstandard_residue():
+    fixer = _fixerWithObservedResidues(
+        "ALA XSE ALA", [(1, 0.0, False), (3, 7.6, False)]
+    )
+    assert fixer.missingResidues == {(0, 1): ["XSE"]}
+    # XSE is MSE renamed so that findMissingResidues() does not substitute MET.
+    template = app.PDBFile(io.StringIO(MSE_RECORDS.replace("MSE", "XSE") + "END\n"))
+    fixer.registerTemplate(template.topology, template.positions)
+    topology, _, _, _ = fixer._addAtomsToTopology(False, False)
+    assert _linksBetween(topology, ("A", "1"), ("A", "2")) == [("C", "N")]
+    assert _linksBetween(topology, ("A", "2"), ("A", "3")) == [("C", "N")]
 
 
 def test_rebuilds_a_disulfide_to_a_chain_with_no_missing_atoms():

@@ -1052,7 +1052,13 @@ class PDBFixer:
             ):
                 newTopology.addBond(existingAtomMap[a1], existingAtomMap[a2])
 
-        # Add any new bonds within heterogens.
+        # createStandardBonds() omits peptide links into residues without OpenMM bond definitions.
+
+        addedHeterogenBonds += _links.findMissingPeptideLinks(
+            newTopology, existingAtomMap.values()
+        )
+
+        # Add any new bonds involving heterogens.
 
         bonds = {(atom1.index, atom2.index) for atom1, atom2 in newTopology.bonds()}
         for atom1, atom2 in addedHeterogenBonds:

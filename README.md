@@ -59,3 +59,20 @@ mise run typecheck
 Use `mise run format --check` to check formatting without editing files.
 Run `mise run fix` to apply Ruff fixes and formatting, then `mise run check` to
 verify formatting, lint, and types together.
+
+### Regression benchmark
+
+After `mise run setup`, run all accumulated repair cases from the repository root.
+
+```sh
+mise run benchmark              # working tree, including uncommitted changes
+mise run benchmark origin/main  # same cases and fixtures against a Git revision
+```
+
+Each run prints the measured values and exits nonzero when an outcome gets worse beyond its tolerance or a correctness guarantee breaks. The checkout and revision runs use the same cases and limits. For a fix report, run both commands from the checkout containing the new cases. Use the fix's parent SHA for the before measurement.
+
+Score each numerical outcome against a known-good measurement for that case. For example, the accepted Thr26 oxygen position error is 0.052 Å with 0.001 Å tolerance. An error of 0.020 Å passes and 0.080 Å fails. For a bond with a target length, compare its absolute error from the target so a change toward the target from either side passes. Record the accepted error alongside the case. When a change reliably improves that error beyond tolerance, lower the reference in the same PR to protect the gain. Supplied atom coordinates and required topology are correctness guarantees. Minimizer call counts and force settings can change when the output still meets its guarantees.
+
+For each behavior improvement, add at least ten diverse pytest cases under `benchmarks/test_*.py` in the same PR whenever feasible. If fewer cases are feasible, explain the coverage in the fix report. Exercise the affected operation on a reproducible input, record the input's source, and print the measurements with units before asserting the acceptance limits. Pytest discovers new cases automatically. [Example fix report with measurements](docs/2026-12-03-backbone-carbonyl-oxygen-placement.md#verification)
+
+The historical comparison lists each fix’s case selector, revisions and pass counts. [Historical comparisons and recorded measurements](docs/2026-12-03-manual-regression-benchmark.md#historical-comparisons)

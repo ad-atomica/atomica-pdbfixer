@@ -22,4 +22,17 @@ Run the offline regression below through `PDBFixer.addMissingAtoms()` to see whe
 
 Run `uv run --no-project --python .venv python -m pytest -q pdbfixer/tests/test_find_positions.py -k 'observed_peptide_plane'` after `mise run setup`. The offline fixture contains the heavy atoms of 1CLL chain A Thr26 and Ile27. The two defect cases failed on `600f491` with an O error of 1.890 Å on OpenMM 8.6.1 Reference. With the fix, both pass the 0.15 Å tolerance and check C–O length, both peptide angles and exact preservation of supplied coordinates. The fallback cases exercise an absent peptide bond, a distant or collinear N and an intervening residue insertion. [1CLL crystal structure](https://www.rcsb.org/structure/1CLL)
 
-Running the issue's original chain A residues 5–72 reproduction on OpenMM 8.6.1 CPU with seed 42 reduced the final O error from 2.579 Å to 0.052 Å. The final C–O length was 1.230 Å and both angles at C involving the rebuilt O were 123.8°. [Reproduction](https://github.com/ad-atomica/atomica-pdbfixer/issues/26)
+The manual benchmark reproduces the original 1CLL chain A residues 5–72 repair offline. From the checkout containing the benchmark, run `mise run benchmark 600f491` and `mise run benchmark 0387e7f`. Both runs used OpenMM 8.6.1 on CPU with one thread and seed 42. [Benchmark case](../benchmarks/test_carbonyl_oxygen.py) · [Original reproduction](https://github.com/ad-atomica/atomica-pdbfixer/issues/26)
+
+| Revision | Thr26 O error | C–O length | Cα–C–O | Ile27 N–C–O | Supplied coordinates preserved | Result |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Parent `600f491` | 2.579 Å | 1.403 Å | 31.4° | 81.0° | 524/524 | Fail |
+| Fix `0387e7f` | 0.052 Å | 1.230 Å | 123.8° | 123.8° | 524/524 | Pass |
+
+For each site, the benchmark measures errors from its deposited O position, C–O length and both peptide angles. The limits are the four errors measured on `0387e7f` plus 0.001 Å for positions and lengths or 0.1° for angles. For Thr26, the O position limit is 0.053 Å and all 524 supplied coordinates must be preserved exactly.
+
+### Cumulative regression benchmark
+
+Six calmodulin sites include Gly, Pro and the residue preceding Pro. Two insulin and two villin sites extend the same check to other structures. All ten fixed oxygen errors were 0.016–0.121 Å, and every supplied coordinate was preserved. Insulin Cys6 had a smaller O position error on the parent (0.018 Å) than on the fix (0.050 Å). Its parent also had smaller bond length and angle errors, so it passes on both revisions.
+
+The benchmark passed 1/10 cases on `600f491` and 10/10 on `0387e7f`. [Cases](../benchmarks/test_carbonyl_oxygen.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

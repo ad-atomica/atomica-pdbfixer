@@ -55,3 +55,9 @@ Each revision ran twice on the original `alanine-dipeptide.pdb` with default rep
 | Atomica runs 1 and 2 | 12 hydrogens |
 
 In all three comparisons, only the coordinate fields of those hydrogens changed. OpenMM uses random initial positions when adding hydrogens, so even repeated upstream runs can produce different file hashes for this input.
+
+### Cumulative regression benchmark
+
+The cases cover absent and conflicting input sources, an empty model, failed PDB and mmCIF parses, CCD read and decode errors, and failed UI downloads and exports. For the UTF-8 page and attachment, the parent advertised 18 bytes while emitting 20. The fix advertised and emitted 20.
+
+The benchmark passed 0/13 cases on `ef67825` and 13/13 on `2c5b006`. [Cases](../benchmarks/test_input_handling.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

@@ -110,3 +110,9 @@ and at 0.136 and 0.134 nm for seeds 2 and 3. Without the issue #13 term,
 counting scheduled residues alone leaves the link at 0.351 nm. The two
 fixture regressions pass both on the baseline and with the change; they
 guard the chain filter against the two alternatives in step 3.
+
+### Cumulative regression benchmark
+
+The cases vary which chains gain atoms and which termini receive insertions. For the isolated C-terminal insertion, the parent returned just MSE. The fix returned both residues, with a 0.1323 nm peptide link. The benchmark checks the returned sequence, preservation of supplied atoms and the error in the MSE C–inserted N distance when that link is present. The insulin disulfide and glycosylated asparagine cases check retention of interacting partners.
+
+The benchmark passed 4/10 cases on `17aea73` and 10/10 on `310ce94`. [Cases](../benchmarks/test_mixed_chains.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

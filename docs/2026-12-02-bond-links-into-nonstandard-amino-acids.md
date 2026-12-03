@@ -76,3 +76,9 @@ bond and the distances are 0.134, 0.137, and 0.135 nm on OpenMM 8.6.1
 Reference. The inserted-nonstandard regression also fails on the baseline.
 The other two regressions pass on the baseline. They fail if the fix
 ignores the observed-pair check or the `CA` check, respectively.
+
+### Cumulative regression benchmark
+
+The cases check both relaxation and returned topology, including consecutive insertions, registered XSE, missing backbone atoms and an empty gap between observed residues. The reported GLY–MSE link count changed from zero to one. All fixed links have the expected adjacent C and N endpoints and occur exactly once.
+
+The benchmark passed 5/11 cases on `8acdc9b` and 11/11 on `a82bf59`. [Cases](../benchmarks/test_links.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

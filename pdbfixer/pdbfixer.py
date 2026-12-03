@@ -822,6 +822,12 @@ class PDBFixer:
         existingAtomMap = {}
         addedAtomMap = {}
         addedHeterogenBonds = []
+        carbonBonds = defaultdict(set)
+        for atom1, atom2 in self.topology.bonds():
+            if atom1.name == "C" and atom1.residue in self.missingAtoms:
+                carbonBonds[atom1].add(atom2)
+            if atom2.name == "C" and atom2.residue in self.missingAtoms:
+                carbonBonds[atom2].add(atom1)
         residueCenters = [
             self._computeResidueCenter(res).value_in_unit(unit.nanometers)
             for res in self.topology.residues()
@@ -908,16 +914,16 @@ class PDBFixer:
                     # Find corresponding atoms in the residue and the template.
 
                     template = self._getTemplate(residue.name)
-                    atomPositions = {
-                        atom.name: self.positions[atom.index]
-                        for atom in residue.atoms()
-                    }
+                    residueAtoms = {atom.name: atom for atom in residue.atoms()}
                     points1 = []
                     points2 = []
                     for atom in template.topology.atoms():
-                        if atom.name in atomPositions:
+                        observedAtom = residueAtoms.get(atom.name)
+                        if observedAtom is not None:
                             points1.append(
-                                atomPositions[atom.name].value_in_unit(unit.nanometer)
+                                self.positions[observedAtom.index].value_in_unit(
+                                    unit.nanometer
+                                )
                             )
                             points2.append(
                                 template.positions[atom.index].value_in_unit(
@@ -938,16 +944,26 @@ class PDBFixer:
                         )
                         newAtoms.append(newAtom)
                         addedAtomMap[residue][atom] = newAtom
-                        templatePosition = template.positions[atom.index].value_in_unit(
-                            unit.nanometer
-                        )
-                        newPositions.append(
-                            (
+                        position = None
+                        if (
+                            atom.name == "O"
+                            and atom.element == oxygen
+                            and not self.missingResidues.get(
+                                (chain.index, indexInChain + 1)
+                            )
+                        ):
+                            position = self._placeBackboneOxygen(
+                                residueAtoms, carbonBonds
+                            )
+                        if position is None:
+                            templatePosition = template.positions[
+                                atom.index
+                            ].value_in_unit(unit.nanometer)
+                            position = (
                                 mm.Vec3(*np.dot(rotate, templatePosition + translate2))
                                 + translate1
-                            )
-                            * unit.nanometer
-                        )
+                            ) * unit.nanometer
+                        newPositions.append(position)
 
                     if residue.name not in app.Topology._standardBonds:
                         # This is a heterogen.  Make sure bonds will get added for any new atoms.
@@ -1072,6 +1088,41 @@ class PDBFixer:
         # Return the results.
 
         return (newTopology, newPositions, newAtoms, existingAtomMap)
+
+    def _placeBackboneOxygen(
+        self,
+        residueAtoms: dict[str, app.Atom],
+        carbonBonds: dict[app.Atom, set[app.Atom]],
+    ) -> unit.Quantity | None:
+        """Place a missing carbonyl oxygen if the observed peptide defines its plane."""
+        carbon = residueAtoms.get("C")
+        alphaCarbon = residueAtoms.get("CA")
+        if carbon is None or alphaCarbon is None:
+            return None
+        neighbors = carbonBonds.get(carbon, ())
+        if alphaCarbon not in neighbors:
+            return None
+        nitrogens = [
+            atom
+            for atom in neighbors
+            if atom.name == "N" and atom.residue != carbon.residue
+        ]
+        if len(nitrogens) != 1:
+            return None
+
+        center = self.positions[carbon.index].value_in_unit(unit.nanometer)
+        toCA = self.positions[alphaCarbon.index].value_in_unit(unit.nanometer) - center
+        toN = self.positions[nitrogens[0].index].value_in_unit(unit.nanometer) - center
+        caLength, nLength = unit.norm(toCA), unit.norm(toN)
+        # OpenMM can infer a C-N bond across a break between observed residues.
+        if caLength == 0 or not 0 < nLength <= 0.2:
+            return None
+        toCA /= caLength
+        toN /= nLength
+        if not lin.norm(np.cross(toCA, toN)) > 1e-6:
+            return None
+        direction = -(toCA + toN)
+        return (center + direction * (0.123 / unit.norm(direction))) * unit.nanometer
 
     def _computeResidueCenter(self, residue):
         """Compute the centroid of a residue."""

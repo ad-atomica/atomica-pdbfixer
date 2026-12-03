@@ -88,6 +88,91 @@ def test_findOXTPosition():
     assert unit.norm(newPos[0] - originalPos[0]) < 0.01 * unit.nanometer
 
 
+def _calmodulinPeptide():
+    return pdbfixer.PDBFixer(
+        filename=(Path(__file__).parent / "data" / "1cll-thr26-ile27.pdb").as_posix(),
+        platform=Platform.getPlatformByName("Reference"),
+    )
+
+
+def _prepareOxygenRepair(fixer, toDelete):
+    modeller = app.Modeller(fixer.topology, fixer.positions)
+    modeller.delete(toDelete)
+    fixer.topology, fixer.positions = modeller.topology, modeller.positions
+    fixer.findMissingResidues()
+    fixer.findMissingAtoms()
+    # The fixture ends at an internal residue of the deposited chain.
+    fixer.missingTerminals = {}
+
+
+@pytest.mark.parametrize("insertionCode", ["", "A"], ids=["consecutive", "insertion"])
+def test_rebuilds_backbone_oxygen_in_observed_peptide_plane(insertionCode):
+    fixer = _calmodulinPeptide()
+    threonine, isoleucine = fixer.topology.residues()
+    if insertionCode:
+        isoleucine.id = threonine.id
+        isoleucine.insertionCode = insertionCode
+    oxygen = next(atom for atom in threonine.atoms() if atom.name == "O")
+    original = {
+        (atom.residue.name, atom.name): fixer.positions[atom.index]
+        for atom in fixer.topology.atoms()
+    }
+    _prepareOxygenRepair(fixer, [oxygen])
+    fixer.addMissingAtoms(seed=42)
+
+    repaired = {
+        (atom.residue.name, atom.name): fixer.positions[atom.index]
+        for atom in fixer.topology.atoms()
+    }
+    rebuiltO = repaired["THR", "O"]
+    assert unit.norm(rebuiltO - original["THR", "O"]) < 0.15 * unit.angstrom
+    carbon = repaired["THR", "C"]
+    toO = (rebuiltO - carbon).value_in_unit(unit.angstrom)
+    assert np.linalg.norm(toO) == pytest.approx(1.23, abs=0.03)
+    for anchor in (repaired["THR", "CA"], repaired["ILE", "N"]):
+        toAnchor = (anchor - carbon).value_in_unit(unit.angstrom)
+        cosine = np.dot(toO, toAnchor) / (
+            np.linalg.norm(toO) * np.linalg.norm(toAnchor)
+        )
+        assert 115 < np.degrees(np.arccos(cosine)) < 130
+    del original["THR", "O"]
+    del repaired["THR", "O"]
+    assert repaired == original
+
+
+@pytest.mark.parametrize("condition", ["unbonded", "distant", "collinear", "insertion"])
+def test_uses_residue_template_without_an_observed_peptide_plane(condition):
+    def oxygenStart(condition):
+        fixer = _calmodulinPeptide()
+        threonine, isoleucine = fixer.topology.residues()
+        atoms = {atom.name: atom for atom in threonine.atoms()}
+        nitrogen = next(atom for atom in isoleucine.atoms() if atom.name == "N")
+        carbon, alphaCarbon = atoms["C"], atoms["CA"]
+        toDelete = [atoms["O"]]
+        if condition == "terminal":
+            toDelete.append(isoleucine)
+        elif condition == "unbonded":
+            toDelete.append((carbon, nitrogen))
+        elif condition == "distant":
+            fixer.positions[nitrogen.index] += Vec3(0, 0, 0.5) * unit.nanometer
+        elif condition == "collinear":
+            center = fixer.positions[carbon.index]
+            fixer.positions[nitrogen.index] = (
+                2 * center - fixer.positions[alphaCarbon.index]
+            )
+        elif condition == "insertion":
+            isoleucine.id = "28"
+        _prepareOxygenRepair(fixer, toDelete)
+        if condition == "insertion":
+            fixer.missingResidues = {(0, 1): ["GLY"]}
+
+        _, positions, newAtoms, _ = fixer._addAtomsToTopology(True, True)
+        (rebuiltO,) = [a for a in newAtoms if a.name == "O" and a.residue.id == "26"]
+        return positions[rebuiltO.index]
+
+    assert oxygenStart(condition) == oxygenStart("terminal")
+
+
 def test_addedCBChirality():
     """Test that missing CB atoms are added with the correct chirality."""
     fixer = pdbfixer.PDBFixer(

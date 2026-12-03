@@ -35,7 +35,7 @@ from setuptools import find_packages, setup
 DOCLINES = __doc__.split("\n")
 
 ########################
-__version__ = "1.12.0"
+__version__ = "1.12.0+atomica.1"
 VERSION = __version__
 ISRELEASED = False
 ########################

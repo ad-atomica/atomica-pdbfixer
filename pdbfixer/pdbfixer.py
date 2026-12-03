@@ -256,6 +256,14 @@ class Template:
             terminal = [False] * topology.getNumAtoms()
         self.terminal = terminal
 
+    def hasCarbonylBond(self) -> bool:
+        """Return whether this template bonds the carbon named C to the oxygen named O."""
+        carbonylAtoms = {("C", app.element.carbon), ("O", oxygen)}
+        return any(
+            {(a1.name, a1.element), (a2.name, a2.element)} == carbonylAtoms
+            for a1, a2 in self.topology.bonds()
+        )
+
 
 @dataclass
 class CCDAtomDefinition:
@@ -951,6 +959,7 @@ class PDBFixer:
                             and not self.missingResidues.get(
                                 (chain.index, indexInChain + 1)
                             )
+                            and template.hasCarbonylBond()
                         ):
                             position = self._placeBackboneOxygen(
                                 residueAtoms, carbonBonds

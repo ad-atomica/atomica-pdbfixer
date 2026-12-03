@@ -140,6 +140,30 @@ def test_rebuilds_backbone_oxygen_in_observed_peptide_plane(insertionCode):
     assert repaired == original
 
 
+def test_keeps_template_position_for_sidechain_oxygen_named_O():
+    fixer = _calmodulinPeptide()
+    modifiedThr, ile = fixer.topology.residues()
+    modifiedThr.name = "XTH"
+    atoms = {atom.name: atom for atom in modifiedThr.atoms()}
+    atoms["O"].name = "O1"
+    hydroxyl = atoms["OG1"]
+    hydroxyl.name = "O"
+    expected = fixer.positions[hydroxyl.index]
+
+    template = app.Modeller(fixer.topology, fixer.positions)
+    template.delete([ile])
+    fixer.registerTemplate(template.topology, template.positions)
+    _prepareOxygenRepair(fixer, [hydroxyl])
+    fixer.addMissingAtoms(seed=42)
+
+    rebuilt = next(
+        atom
+        for atom in fixer.topology.atoms()
+        if atom.residue.name == "XTH" and atom.name == "O"
+    )
+    assert unit.norm(fixer.positions[rebuilt.index] - expected) < 0.15 * unit.angstrom
+
+
 @pytest.mark.parametrize("condition", ["unbonded", "distant", "collinear", "insertion"])
 def test_uses_residue_template_without_an_observed_peptide_plane(condition):
     def oxygenStart(condition):

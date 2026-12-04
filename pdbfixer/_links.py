@@ -36,6 +36,10 @@ linkBondLength = 0.1335  # nm
 linkBondK = 10000  # kJ/mol/nm^2
 
 
+# Longest C–N separation accepted for an inferred peptide link, in nm.
+maxPeptideLength = 0.2
+
+
 def addLinkBondTerms(
     system: mm.System, topology: app.Topology, newAtoms: Iterable[app.Atom]
 ) -> None:

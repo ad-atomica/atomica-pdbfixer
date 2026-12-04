@@ -54,7 +54,7 @@ from openmm.app.internal.compiled import matchResidueToTemplate as matchResidue
 from openmm.app.internal.pdbstructure import PdbStructure
 from openmm.app.internal.pdbx.reader.PdbxReader import PdbxReader
 
-from . import _chirality, _links
+from . import _carbonyl, _chirality, _links
 
 substitutions = {
     "2AS": "ASP",
@@ -1705,6 +1705,12 @@ class PDBFixer:
             for atom1, atom2 in newBonds:
                 self.topology.addBond(inverseAtomMap[atom1], inverseAtomMap[atom2])
         else:
+            # Start each rebuilt carbonyl O in its observed peptide plane.
+
+            _carbonyl.placeCarbonylOxygens(
+                newTopology, newPositions, newAtoms, self._getTemplate
+            )
+
             # Create a System for energy minimizing it.
 
             forcefield = self._createForceField(newTopology, False)

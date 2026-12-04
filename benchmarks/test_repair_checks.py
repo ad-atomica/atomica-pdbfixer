@@ -1,8 +1,10 @@
 """Negative controls for the repair benchmark's correctness checks."""
 
+import numpy as np
 import pytest
 from openmm import Vec3, unit
 
+from benchmarks import test_mixed_chains as mixed_chains
 from benchmarks.repair_inputs import delete
 from benchmarks.test_gaps import test_zero_direction_termini as run_gap_case
 from benchmarks.test_links import test_link_geometry as run_link_case
@@ -104,3 +106,34 @@ def test_detached_second_chain_insertion(monkeypatch, edge):
     monkeypatch.setattr(PDBFixer, "addMissingAtoms", detach)
     with pytest.raises(AssertionError, match="Missing peptide bond"):
         run_chain_case("", "GLY", True, None)
+
+
+@pytest.mark.parametrize(
+    ("offset", "accepted"),
+    [
+        (0, True),
+        (0.0001, True),
+        (-0.0001, True),
+        (0.0002, True),
+        (-0.0002, True),
+        (0.0003, False),
+        (-0.0003, False),
+        (-0.0038, False),
+        (-0.0078, False),
+        (0.001, False),
+    ],
+)
+def test_disulfide_scoring(monkeypatch, offset, accepted):
+    # Independent oracle from the soft.xml sulfur-sulfur equilibrium term (nm).
+    site, partner = ("B", "7", "SG"), ("A", "7", "SG")
+    xyz = {partner: np.zeros(3), site: np.array([0.2038 + offset, 0, 0])}
+    monkeypatch.setattr(
+        mixed_chains,
+        "_relaxed_partners",
+        lambda fixture: ({frozenset((site, partner))}, xyz),
+    )
+    if accepted:
+        mixed_chains.test_chain_relaxation_disulfide()
+    else:
+        with pytest.raises(AssertionError, match="S–S distance"):
+            mixed_chains.test_chain_relaxation_disulfide()

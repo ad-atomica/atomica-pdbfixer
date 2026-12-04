@@ -188,7 +188,7 @@ def test_chain_relaxation_disulfide():
     assert frozenset((site, partner)) in bonds
     distance = np.linalg.norm(xyz[site] - xyz[partner])
     print(f"4ins-disulfide.pdb S–S distance {distance:.4f} nm")
-    check_error("S–S distance (nm)", abs(distance - 0.20), 0.0040, 0.0001)
+    check_error("S–S distance (nm)", abs(distance - 0.2038), 0.00015544, 0.0001)
 
 
 # Deposited 1F88 A:ASN15 CG coordinate, omitted in the checked-in fragment.

@@ -117,7 +117,7 @@ def assert_peptide_bonds(topology, residues):
     ],
 )
 def test_chain_relaxation(prefix, suffix, other_gap, link_error):
-    """Issue #9. Return the requested insertion and link geometry on chain A."""
+    """Issue #9. Return the requested insertion on each chain and verify the peptide links."""
     fixer = load("mixed-chain-gaps.pdb")
     # Without residues to insert, keep an empty gap after the observed MSE.
     gaps = flanking_gaps(prefix.split(), suffix.split()) or {(0, 1): []}
@@ -132,6 +132,18 @@ def test_chain_relaxation(prefix, suffix, other_gap, link_error):
     print(f"Chain A residues: returned {final_a}, expected {expected}")
     assert final_a == expected
     assert_peptide_bonds(fixer.topology, chain_a)
+    if other_gap:
+        chain_b = [r for r in fixer.topology.residues() if r.chain.id == "B"]
+        returned = [(r.id, r.name) for r in chain_b]
+        expected_b = [
+            ("1", "ACE"),
+            ("2", "ALA"),
+            ("3", "VAL"),
+            ("4", "ALA"),
+            ("5", "NME"),
+        ]
+        assert returned == expected_b, f"Chain B residues: {returned}"
+        assert_peptide_bonds(fixer.topology, chain_b)
     xyz = atom_positions(fixer)
     assert_preserved(supplied, xyz)
     if link_error is not None:

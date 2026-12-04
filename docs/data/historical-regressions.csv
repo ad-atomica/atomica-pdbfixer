@@ -104,3 +104,4 @@ pr,case,parent_revision,parent_result,parent_measurement,fix_revision,fix_result
 21,benchmarks/test_distribution.py::test_distribution_requirement[~={public}-True],a82bf59,pass,1.12.0 satisfies ~=1.12.0: True,600f491,pass,1.12.0+atomica.1 satisfies ~=1.12.0: True
 21,benchmarks/test_distribution.py::test_distribution_requirement[=={public}+other.1-False],a82bf59,pass,1.12.0 satisfies ==1.12.0+other.1: False,600f491,pass,1.12.0+atomica.1 satisfies ==1.12.0+other.1: False
 21,benchmarks/test_distribution.py::test_distribution_requirement[==={public}-False],a82bf59,fail,1.12.0 satisfies ===1.12.0: True,600f491,pass,1.12.0+atomica.1 satisfies ===1.12.0: False
+21,benchmarks/test_distribution.py::test_distribution_license,a82bf59,pass,Wheel license: pdbfixer-1.12.0.dist-info/licenses/LICENSE (1238 bytes),600f491,pass,Wheel license: pdbfixer-1.12.0+atomica.1.dist-info/licenses/LICENSE (1238 bytes)

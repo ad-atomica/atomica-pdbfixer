@@ -10,14 +10,21 @@ fi
 repo=$(cd "$(dirname "$0")/.." && pwd)
 cd "$repo"
 pythonpath=$repo
+export PDBFIXER_BENCHMARK_ARCHIVE=
 label="working tree at $(git rev-parse --short HEAD)"
 if (( $# == 1 )); then
     revision=$(git rev-parse --verify --end-of-options "${1}^{commit}")
     label=$revision
     source_dir=$(mktemp -d)
     trap 'rm -rf "$source_dir"' EXIT
-    git archive "$revision" pdbfixer 'setup.*' | tar -x -C "$source_dir"
-    pythonpath="$source_dir:$repo"
+    export PDBFIXER_BENCHMARK_ARCHIVE="$source_dir/source"
+    # setup.py includes every file under pdbfixer in the wheel. Keep the archive pristine.
+    export PYTHONDONTWRITEBYTECODE=1
+    mkdir "$PDBFIXER_BENCHMARK_ARCHIVE" "$source_dir/imports"
+    git archive "$revision" | tar -x -C "$PDBFIXER_BENCHMARK_ARCHIVE"
+    # Expose the selected library while keeping benchmark helpers from this checkout.
+    ln -s "$PDBFIXER_BENCHMARK_ARCHIVE/pdbfixer" "$source_dir/imports/pdbfixer"
+    pythonpath="$source_dir/imports:$repo"
 fi
 
 echo "PDBFixer $label"

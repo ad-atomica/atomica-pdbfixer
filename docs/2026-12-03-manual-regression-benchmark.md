@@ -16,7 +16,7 @@ The benchmark starts on `600f491`, the fork's `main` after the version label. It
 
 ## Reapplying after an upstream update
 
-Keep the benchmark command, case files, and fixtures together. The PDB files in `benchmarks/data/` include copies of fixtures from `pdbfixer/tests/data/`, so unit test fixture changes cannot affect these benchmark inputs. Given a revision, the runner extracts `pdbfixer/`, `setup.py` and `setup.cfg` from that revision into a temporary directory and prints the path PDBFixer was imported from. It uses the current checkout's benchmark cases, fixtures and Python environment for both measurements. If upstream changes the package layout, update the extraction and import path, then regenerate the comparison below.
+Keep the benchmark command, case files, and fixtures together. The PDB files in `benchmarks/data/` include copies of fixtures from `pdbfixer/tests/data/`, so unit test fixture changes cannot affect these benchmark inputs. Given a revision, the runner extracts the full revision into a temporary directory for packaging, exposes its `pdbfixer/` package to Python and prints the path PDBFixer was imported from. It uses the current checkout's benchmark cases, fixtures and Python environment for both measurements. If upstream changes the package layout, update the extraction and import path, then regenerate the comparison below.
 
 ## Verification
 
@@ -24,7 +24,7 @@ After `mise run setup`, `mise run benchmark` and `mise run benchmark 600f491` ea
 
 ### Historical comparisons
 
-Each row below runs just that improvement's cases against its own parent and fixed revision. Across those separate parent runs, 78 cases reproduced a failure and 27 passed. The per-case data records measurements and any exception that prevented a measurement. `devtools/historical_regressions.py` reruns every row and rewrites the data, and `devtools/historical_regressions.py 8` reruns only that PR's row. [Per-case results](data/historical-regressions.csv)
+Each row below runs just that improvement's cases against its own parent and fixed revision. Across those separate parent runs, 78 cases reproduced a failure and 28 passed. The per-case data records measurements and any exception that prevented a measurement. `devtools/historical_regressions.py` reruns every row and rewrites the data, and `devtools/historical_regressions.py 8` reruns only that PR's row. [Per-case results](data/historical-regressions.csv)
 
 Run a row by hand by setting pytest's selector before each invocation. For example, the coordinate-copy comparison uses the following commands.
 
@@ -44,6 +44,6 @@ PYTEST_ADDOPTS="-k test_copy_minimum" mise run benchmark 0b3ac2d
 | [#16 Chain selection for relaxation](2026-11-30-relax-inserted-residues.md) | `test_chain_relaxation` | `17aea73` | 3/10 | `310ce94` | 6/10 |
 | [#19 Zero-direction gap placement](2026-12-02-zero-residue-placement-direction.md) | `test_zero_direction` | `310ce94` | 0/10 | `8acdc9b` | 10/10 |
 | [#20 Incoming nonstandard peptide bonds](2026-12-02-bond-links-into-nonstandard-amino-acids.md) | `test_nonstandard_peptide_links` | `8acdc9b` | 5/11 | `a82bf59` | 11/11 |
-| [#21 Fork distribution identity](2026-12-03-fork-version-label.md) | `test_distribution` | `a82bf59` | 6/10 | `600f491` | 10/10 |
+| [#21 Fork distribution identity](2026-12-03-fork-version-label.md) | `test_distribution` | `a82bf59` | 7/11 | `600f491` | 11/11 |
 
 The measurements used Python 3.12.16, NumPy 2.5.5 and OpenMM 8.6.1 on Linux x86-64. Minimized structures use the Reference platform and seed 1. Structure data comes from the checked-in 1CLL, 4INS and 1F88 fragments or the fork's small peptide and mixed-chain fixtures. The input-handling cases use in-memory streams and UI callbacks. The distribution cases build and install the selected revision in temporary directories with the setup environment and network access disabled for uv.

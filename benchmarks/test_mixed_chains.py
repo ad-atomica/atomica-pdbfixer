@@ -1,3 +1,5 @@
+from itertools import pairwise
+
 import numpy as np
 import pytest
 from openmm import LocalEnergyMinimizer, unit
@@ -81,6 +83,16 @@ def test_copy_minimum(extra, gap, mask, monkeypatch):
     assert wrong == 0
 
 
+def assert_peptide_bonds(topology, residues):
+    bonds = {frozenset(bond) for bond in topology.bonds()}
+    for left, right in pairwise(residues):
+        carbon = next(a for a in left.atoms() if a.name == "C")
+        nitrogen = next(a for a in right.atoms() if a.name == "N")
+        assert frozenset((carbon, nitrogen)) in bonds, (
+            f"Missing peptide bond: {carbon} to {nitrogen}"
+        )
+
+
 @pytest.mark.parametrize(
     ("prefix", "suffix", "other_gap", "link_error"),
     [
@@ -115,9 +127,11 @@ def test_chain_relaxation(prefix, suffix, other_gap, link_error):
     expected = prefix.split() + ["MSE"] + suffix.split()
     supplied = atom_positions(fixer)
     fixer.addMissingAtoms(seed=1)
-    final_a = [r.name for r in fixer.topology.residues() if r.chain.id == "A"]
+    chain_a = [r for r in fixer.topology.residues() if r.chain.id == "A"]
+    final_a = [r.name for r in chain_a]
     print(f"Chain A residues: returned {final_a}, expected {expected}")
     assert final_a == expected
+    assert_peptide_bonds(fixer.topology, chain_a)
     xyz = atom_positions(fixer)
     assert_preserved(supplied, xyz)
     if link_error is not None:

@@ -24,7 +24,7 @@ After `mise run setup`, `mise run benchmark` and `mise run benchmark 600f491` ea
 
 ### Historical comparisons
 
-Each row below runs just that improvement's cases against its own parent and fixed revision. Across those separate parent runs, 77 cases reproduced a failure and 28 passed. The per-case data records measurements and any exception that prevented a measurement. `devtools/historical_regressions.py` reruns every row and rewrites the data, and `devtools/historical_regressions.py 8` reruns only that PR's row. [Per-case results](data/historical-regressions.csv)
+Each row below runs just that improvement's cases against its own parent and fixed revision. Across those separate parent runs, 78 cases reproduced a failure and 27 passed. The per-case data records measurements and any exception that prevented a measurement. `devtools/historical_regressions.py` reruns every row and rewrites the data, and `devtools/historical_regressions.py 8` reruns only that PR's row. [Per-case results](data/historical-regressions.csv)
 
 Run a row by hand by setting pytest's selector before each invocation. For example, the coordinate-copy comparison uses the following commands.
 
@@ -41,7 +41,7 @@ PYTEST_ADDOPTS="-k test_copy_minimum" mise run benchmark 0b3ac2d
 | [#8 Copying minimized coordinates](2026-11-27-copy-minimized-coordinates.md) | `test_copy_minimum` | `2b0fe80` | 2/10 | `0b3ac2d` | 10/10 |
 | [#10 Per-call minimizer](2026-11-30-per-call-minimizer.md) | `test_minimizer` | `0b3ac2d` | 0/10 | `62ada07` | 10/10 |
 | [#15 Bond terms for untemplated links](2026-11-30-link-bond-terms.md) | `test_link_geometry` | `62ada07` | 6/10 | `17aea73` | 10/10 |
-| [#16 Chain selection for relaxation](2026-11-30-relax-inserted-residues.md) | `test_chain_relaxation` | `17aea73` | 4/10 | `310ce94` | 10/10 |
+| [#16 Chain selection for relaxation](2026-11-30-relax-inserted-residues.md) | `test_chain_relaxation` | `17aea73` | 3/10 | `310ce94` | 6/10 |
 | [#19 Zero-direction gap placement](2026-12-02-zero-residue-placement-direction.md) | `test_zero_direction` | `310ce94` | 0/10 | `8acdc9b` | 10/10 |
 | [#20 Incoming nonstandard peptide bonds](2026-12-02-bond-links-into-nonstandard-amino-acids.md) | `test_nonstandard_peptide_links` | `8acdc9b` | 5/11 | `a82bf59` | 11/11 |
 | [#21 Fork distribution identity](2026-12-03-fork-version-label.md) | `test_distribution` | `a82bf59` | 6/10 | `600f491` | 10/10 |

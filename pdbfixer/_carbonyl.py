@@ -99,11 +99,17 @@ def placeCarbonylOxygens(
         if (
             carbon is None
             or alphaCarbon is None
+            or carbon.element != app.element.carbon
+            or alphaCarbon.element != app.element.carbon
             or carbon in newAtomSet
             or alphaCarbon in newAtomSet
         ):
             continue
-        nitrogens = [atom for atom in links.get(carbon, ()) if atom.name == "N"]
+        nitrogens = [
+            atom
+            for atom in links.get(carbon, ())
+            if atom.name == "N" and atom.element == app.element.nitrogen
+        ]
         if len(nitrogens) != 1 or nitrogens[0] in newAtomSet:
             continue
         cPosition, caPosition, nPosition = np.array(

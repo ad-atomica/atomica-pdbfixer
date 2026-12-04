@@ -9,6 +9,7 @@ from benchmarks.repair_inputs import (
     load,
     positions,
     prepare,
+    repair_preserving_coordinates,
 )
 
 
@@ -61,9 +62,9 @@ def test_per_call_minimizer(mask, insert, monkeypatch):
 @pytest.mark.parametrize("option", ["none", "native"])
 def test_minimizer_default_equivalence(insert, option):
     default, explicit = (repair_input(["CB"], insert) for _ in range(2))
-    default.addMissingAtoms(seed=1)
+    repair_preserving_coordinates(default, seed=1)
     callback = None if option == "none" else LocalEnergyMinimizer.minimize
-    explicit.addMissingAtoms(seed=1, minimizer=callback)
+    repair_preserving_coordinates(explicit, seed=1, minimizer=callback)
     left, right = atom_positions(default), atom_positions(explicit)
     assert left.keys() == right.keys()
     difference = max(np.abs(xyz - right[key]).max() for key, xyz in left.items())

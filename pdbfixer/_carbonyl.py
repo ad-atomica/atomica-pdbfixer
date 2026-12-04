@@ -5,8 +5,8 @@ atoms.  That fit can put a missing O on the wrong side of its C, and the soft re
 addMissingAtoms() can leave it there.  When the C, its CA, and the N bonded to it in the next residue
 were all observed, they fix the plane of the carbonyl, so the O starts in that plane instead.
 
-Only an O that its residue template bonds to C, with C also bonded to CA, is a backbone carbonyl
-oxygen.  A registered template may name a side-chain oxygen O, and one without bonds keeps every new
+A candidate O must have C as its sole template neighbor, with C also bonded to CA.
+A specified C-O bond order must be double.  A registered template may name a side-chain oxygen O, and one without bonds keeps every new
 O at its fitted template position.
 
 The peptide bond is read from the relaxation topology, so this module uses the bonds that the
@@ -42,16 +42,28 @@ minPlaneSine = 1e-6
 
 
 def hasCarbonylFrame(template: Template | None) -> bool:
-    """Return whether a template bonds the carbon named C to both the O and the CA of a backbone."""
+    """Check the template elements, C–CA bond and terminal carbonyl oxygen."""
     if template is None:
         return False
-    partners = {
-        (atom2.name, atom2.element)
-        for bond in template.topology.bonds()
-        for atom1, atom2 in (bond, bond[::-1])
-        if (atom1.name, atom1.element) == ("C", app.element.carbon)
-    }
-    return {("O", app.element.oxygen), ("CA", app.element.carbon)} <= partners
+    atoms = {(a.name, a.element): a for a in template.topology.atoms()}
+    carbon = atoms.get(("C", app.element.carbon))
+    alphaCarbon = atoms.get(("CA", app.element.carbon))
+    oxygen = atoms.get(("O", app.element.oxygen))
+    if carbon is None or alphaCarbon is None or oxygen is None:
+        return False
+    hasCA = hasO = False
+    for bond in template.topology.bonds():
+        if oxygen in bond:
+            if (
+                carbon not in bond
+                or bond.order not in (None, 2)
+                or bond.type not in (None, app.Double)
+            ):
+                return False
+            hasO = True
+        elif carbon in bond and alphaCarbon in bond:
+            hasCA = True
+    return hasCA and hasO
 
 
 def placeCarbonylOxygens(

@@ -45,7 +45,8 @@ COMPARISONS = [
     ("19", "test_zero_direction", "310ce94", "8acdc9b"),
     ("20", "test_nonstandard_peptide_links", "8acdc9b", "a82bf59"),
     ("21", "test_distribution", "a82bf59", "600f491"),
-    ("62", "test_conversion_backbone", "ccb2e07", None),
+    ("62", "test_conversion_backbone", "ccb2e07", "6d3428a"),
+    ("30", "test_carbonyl", "6d3428a", None),
 ]
 
 

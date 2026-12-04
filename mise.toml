@@ -7,7 +7,7 @@ uv = "0.13.10"
 description = "Install the checkout and development dependencies in a local Python 3.12 environment"
 run = [
     "uv venv --python 3.12 --managed-python --allow-existing .venv",
-    "uv pip install --python .venv --editable . pytest setuptools",
+    "uv pip install --python .venv --editable . pytest setuptools filelock",
 ]
 
 [tasks.test]

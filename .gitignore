@@ -52,3 +52,7 @@ coverage.xml
 
 # Sphinx documentation
 docs/_build/
+
+# Temporary files used by the historical benchmark writer
+/docs/data/historical-regressions.csv.lock
+/docs/data/.history-*/

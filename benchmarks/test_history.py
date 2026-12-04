@@ -2,7 +2,9 @@
 
 import csv
 import shlex
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -11,7 +13,11 @@ from devtools import historical_regressions as history
 
 
 def junit_case(name="test_sample", outcome=""):
-    return f'<testcase classname="benchmarks.test_sample" name="{name}">{outcome}</testcase>'
+    return (
+        f'<testcase classname="benchmarks.test_sample" name="{name}">'
+        f'<properties><property name="benchmark_nodeid" value="benchmarks/test_sample.py::{name}"/></properties>'
+        f"{outcome}</testcase>"
+    )
 
 
 @pytest.fixture
@@ -126,3 +132,45 @@ def test_unverified_result(
     assert "reason" in row[f"{side}_measurement"]
     assert printed in row[f"{side}_measurement"]
     assert ("unverified" in capsys.readouterr().err) == (side == "fix")
+
+
+def test_names_in_multiple_modules_and_classes(tmp_path, monkeypatch):
+    """Use real pytest JUnit output for 12 cases with only two short names."""
+    runner = tmp_path / "devtools"
+    runner.mkdir()
+    (runner / "run_regression_benchmark.sh").write_text(
+        f"exec {shlex.quote(sys.executable)} -m pytest -q .\n"
+    )
+    hook = Path(__file__).with_name("conftest.py")
+    if hook.exists():
+        shutil.copyfile(hook, tmp_path / "conftest.py")
+    expected = {}
+    for module, passes in [("test_first", False), ("test_second", True)]:
+        source = "import pytest\n"
+        for scope in ("", "TestLeft", "TestRight"):
+            indent = "    " if scope else ""
+            if scope:
+                source += f"class {scope}:\n"
+            source += (
+                f'{indent}@pytest.mark.parametrize("n", [1, 2], ids=["a.b", "c/d"])\n'
+                f"{indent}def test_same({('self, ' if scope else '')}n):\n"
+                f"{indent}    assert {passes}\n"
+            )
+            for param in ("a.b", "c/d"):
+                nodeid = "::".join(
+                    filter(None, [module + ".py", scope, f"test_same[{param}]"])
+                )
+                expected[nodeid] = "pass" if passes else "fail"
+        (tmp_path / f"{module}.py").write_text(source)
+    monkeypatch.setattr(history, "REPO", tmp_path)
+    results = history.run("test_same", None)
+    assert {key: value[0] for key, value in results.items()} == expected
+
+
+@pytest.mark.parametrize("cases", [junit_case() * 2, '<testcase name="orphan"/>'])
+def test_invalid_case_identity(history_file, monkeypatch, cases):
+    original = history_file.read_bytes()
+    junit_run(monkeypatch, (0, cases))
+    with pytest.raises(SystemExit, match="case identity"):
+        history.main({"1"})
+    assert history_file.read_bytes() == original

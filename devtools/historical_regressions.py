@@ -117,7 +117,13 @@ def run(selector, revision):
                     printed.append(reason)
             else:
                 status = "pass"
-            results[case.get("name")] = status, " | ".join(printed)
+            prop = case.find("properties/property[@name='benchmark_nodeid']")
+            nodeid = prop.get("value") if prop is not None else None
+            if not nodeid or nodeid in results:
+                sys.exit(
+                    f"Missing or duplicate case identity for {selector}: {nodeid!r}"
+                )
+            results[nodeid] = status, " | ".join(printed)
         if not results:
             sys.exit(f"No cases collected for {selector} on {revision or WORKING_TREE}")
         return results

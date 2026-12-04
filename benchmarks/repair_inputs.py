@@ -1,5 +1,6 @@
 """Offline inputs and atom identities shared by the historical repair cases."""
 
+from io import StringIO
 from pathlib import Path
 from typing import NamedTuple
 
@@ -28,6 +29,29 @@ def load(name):
         filename=str(BENCH_DATA / name),
         platform=Platform.getPlatformByName("Reference"),
     )
+
+
+def converted_fragment(first="THR", second="DIL", split=False):
+    pdb = (
+        (BENCH_DATA / "1cll-thr26-ile27.pdb")
+        .read_text()
+        .replace("THR", first)
+        .replace("ILE", second)
+    )
+    if split:
+        pdb = "\n".join(
+            line[:21] + "B" + line[22:]
+            if line.startswith("ATOM") and line[22:26].strip() == "27"
+            else line
+            for line in pdb.splitlines()
+        )
+    return PDBFixer(
+        pdbfile=StringIO(pdb), platform=Platform.getPlatformByName("Reference")
+    )
+
+
+def named(residue):
+    return {a.name: a for a in residue.atoms()}
 
 
 def delete(fixer, items):

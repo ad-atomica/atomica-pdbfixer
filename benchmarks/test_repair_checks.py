@@ -63,3 +63,44 @@ def test_missing_peptide_edge(monkeypatch, prefix, suffix, edge):
     monkeypatch.setattr(PDBFixer, "addMissingAtoms", detached)
     with pytest.raises(AssertionError, match="Missing peptide bond"):
         run_chain_case(prefix, suffix, False, None)
+
+
+@pytest.mark.parametrize(
+    "prefix,suffix", [("", "GLY"), ("SER", ""), ("GLY", "ALA"), ("", "")]
+)
+@pytest.mark.parametrize("missing", [("2",), ("3",), ("2", "3")])
+def test_lost_second_chain_residues(monkeypatch, prefix, suffix, missing):
+    repair = PDBFixer.addMissingAtoms
+
+    def omit(fixer, **kwargs):
+        repair(fixer, **kwargs)
+        removed = [
+            r
+            for r in fixer.topology.residues()
+            if r.chain.id == "B" and r.id in missing
+        ]
+        assert len(removed) == len(missing)
+        delete(fixer, removed)
+
+    monkeypatch.setattr(PDBFixer, "addMissingAtoms", omit)
+    with pytest.raises(AssertionError, match="Chain B residues"):
+        run_chain_case(prefix, suffix, True, None)
+
+
+@pytest.mark.parametrize("edge", [("1", "2"), ("2", "3"), ("3", "4")])
+def test_detached_second_chain_insertion(monkeypatch, edge):
+    repair = PDBFixer.addMissingAtoms
+
+    def detach(fixer, **kwargs):
+        repair(fixer, **kwargs)
+        (bond,) = [
+            b
+            for b in fixer.topology.bonds()
+            if all(a.residue.chain.id == "B" for a in b)
+            and {a.residue.id for a in b} == set(edge)
+        ]
+        delete(fixer, [bond])
+
+    monkeypatch.setattr(PDBFixer, "addMissingAtoms", detach)
+    with pytest.raises(AssertionError, match="Missing peptide bond"):
+        run_chain_case("", "GLY", True, None)

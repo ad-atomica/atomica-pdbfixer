@@ -14,6 +14,10 @@ run = [
 description = "Run the PDBFixer test suite"
 run = "uv run --no-project --python .venv python -m pytest -vs pdbfixer"
 
+[tasks.benchmark]
+description = "Run the cumulative regression benchmark on this checkout or a Git revision"
+run = "bash devtools/run_regression_benchmark.sh"
+
 [tasks.format]
 description = "Format Python files with Ruff"
 run = "ruff format ."

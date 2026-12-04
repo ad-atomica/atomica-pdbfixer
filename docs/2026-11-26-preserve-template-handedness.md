@@ -85,3 +85,9 @@ Expected results are one pass and two failures on the baseline, then three
 passes with the fix. The full fork suite passed all 30 tests with
 `OPENMM_CPU_THREADS=2 mise run test`. Formatting, lint, and type checks passed
 with `mise run check`.
+
+### Cumulative regression benchmark
+
+Each case leaves N, Cα and C at a different 1CLL residue and checks the sign of the rebuilt center against its deposited sign before minimization. The parent inverted eight of ten centers. The fix inverted zero.
+
+The benchmark passed 2/10 cases on `f0645fe` and 10/10 on `bdf98bc`. [Cases](../benchmarks/test_handedness.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

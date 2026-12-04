@@ -93,3 +93,9 @@ no term for the MSE1 C to ALA2 N bond, and that distance finishes at
 conditions in `addLinkBondTerms()` fails a regression, though only removing
 the check for an existing term changes the relaxed coordinates. The other
 two checks guard against the mass assumptions described above.
+
+### Cumulative regression benchmark
+
+The benchmark measures the bonded atoms in the repaired structure. On the single ALA insertion the MSE C–ALA N distance changed from 0.4479 to 0.1323 nm against a target of 0.1335 nm. Cases with retained or withheld atoms use their input bond length as the target. Any force parameters that yield equally good or better bond geometry can pass.
+
+The benchmark passed 6/10 cases on `62ada07` and 10/10 on `17aea73`. [Cases](../benchmarks/test_links.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

@@ -1,3 +1,4 @@
+import os
 import shutil
 import subprocess
 import sys
@@ -11,21 +12,42 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import parse_wheel_filename
 from packaging.version import Version
 
-import pdbfixer
+
+def copy_working_tree(repo, destination):
+    """Stage current files, including uncommitted packaging inputs and deletions."""
+    filenames = subprocess.check_output(
+        [
+            "git",
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--deduplicate",
+            "-z",
+        ],
+        cwd=repo,
+    )
+    for name in os.fsdecode(filenames).split("\0")[:-1]:
+        source = repo / name
+        if source.is_symlink() or source.is_file():
+            target = destination / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, target, follow_symlinks=False)
 
 
 @pytest.fixture(scope="module")
-def wheel(tmp_path_factory):
-    """Build from the selected revision, outside the checkout, using the setup environment."""
-    source = Path(pdbfixer.__file__).resolve().parents[1]
-    build = tmp_path_factory.mktemp("wheel")
-    for config in source.glob("setup.*"):
-        shutil.copyfile(config, build / config.name)
-    shutil.copytree(
-        source / "pdbfixer",
-        build / "pdbfixer",
-        ignore=shutil.ignore_patterns("__pycache__"),
-    )
+def packaging_source(tmp_path_factory):
+    if archive := os.environ.get("PDBFIXER_BENCHMARK_ARCHIVE"):
+        return Path(archive)
+    source = tmp_path_factory.mktemp("source")
+    copy_working_tree(Path(__file__).resolve().parents[1], source)
+    return source
+
+
+@pytest.fixture(scope="module")
+def wheel(tmp_path_factory, packaging_source):
+    """Build the selected source with the setup environment and retain its wheel."""
+    dist = tmp_path_factory.mktemp("dist")
     subprocess.run(
         [
             "uv",
@@ -38,11 +60,13 @@ def wheel(tmp_path_factory):
             sys.executable,
             # Pass the source as an argument, so uv resolves from the checkout as the
             # benchmark's working directory rather than from the temporary directory.
-            str(build),
+            "--out-dir",
+            str(dist),
+            str(packaging_source),
         ],
         check=True,
     )
-    (artifact,) = (build / "dist").glob("*.whl")
+    (artifact,) = dist.glob("*.whl")
     with ZipFile(artifact) as archive:
         (metadata,) = [
             n for n in archive.namelist() if n.endswith(".dist-info/METADATA")
@@ -109,3 +133,17 @@ def test_distribution_requirement(wheel, requirement, matches):
     spec = SpecifierSet(requirement.format(public=version.public))
     print(f"{version} satisfies {spec}: {version in spec}")
     assert (version in spec) == matches
+
+
+def test_distribution_license(wheel, packaging_source):
+    artifact, _, _ = wheel
+    with ZipFile(artifact) as archive:
+        licenses = [
+            p
+            for p in archive.namelist()
+            if ".dist-info/" in p and p.endswith("/LICENSE")
+        ]
+        (license_path,) = licenses
+        observed = archive.read(license_path)
+        print(f"Wheel license: {license_path} ({len(observed)} bytes)")
+        assert observed == (packaging_source / "LICENSE").read_bytes()

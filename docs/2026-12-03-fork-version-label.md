@@ -64,4 +64,4 @@ specifier except `>1.12.0`.
 
 The same environment builds and installs each revision's wheel offline. The installed version changed from 1.12.0 to 1.12.0+atomica.1. The cases check the wheel and metadata, version ordering and seven PEP 440 requirements, including exact upstream and local-label pins.
 
-The benchmark passed 6/10 cases on `a82bf59` and 10/10 on `600f491`. [Cases](../benchmarks/test_distribution.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)
+The benchmark passed 7/11 cases on `a82bf59` and 11/11 on `600f491`. [Cases](../benchmarks/test_distribution.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

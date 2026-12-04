@@ -106,14 +106,18 @@ def run(selector, revision):
                         f"Collection failed for {selector} on {revision or WORKING_TREE}"
                     )
             printed = measurements(case.findtext("system-out") or "")
-            if printed or problem is None:
-                measurement = " | ".join(printed)
+            skipped = case.find("skipped")
+            if problem is not None:
+                status = "fail"
+                if not printed:
+                    printed = (problem.get("message") or "").splitlines()[:1]
+            elif skipped is not None:
+                status = "xfail" if skipped.get("type") == "pytest.xfail" else "skipped"
+                if reason := skipped.get("message"):
+                    printed.append(reason)
             else:
-                measurement = (problem.get("message") or "").splitlines()[0]
-            results[case.get("name")] = (
-                "pass" if problem is None else "fail",
-                measurement,
-            )
+                status = "pass"
+            results[case.get("name")] = status, " | ".join(printed)
         if not results:
             sys.exit(f"No cases collected for {selector} on {revision or WORKING_TREE}")
         return results
@@ -154,6 +158,11 @@ def main(selected):
         if before.keys() != after.keys():
             sys.exit(f"PR #{pr}: {selector} selected different cases on each revision")
         for case, fixed in after.items():
+            if fixed[0] in ("skipped", "xfail"):
+                print(
+                    f"PR #{pr}: {case} unverified on fix ({fixed[0]}): {fixed[1]}",
+                    file=sys.stderr,
+                )
             values = (pr, case, parent, *before[case], fix or WORKING_TREE, *fixed)
             rows.append(dict(zip(FIELDS, values, strict=True)))
     with OUTPUT.open("w", newline="") as file:

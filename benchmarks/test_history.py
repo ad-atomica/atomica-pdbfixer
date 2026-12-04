@@ -101,3 +101,28 @@ def test_incomplete_partial_history(history_file, monkeypatch, problem):
     with pytest.raises(SystemExit):
         history.main(selected)
     assert (history_file.read_bytes() if history_file.exists() else None) == before
+
+
+@pytest.mark.parametrize("side", ["parent", "fix"])
+@pytest.mark.parametrize(
+    ("kind", "status"),
+    [("pytest.skip", "skipped"), ("pytest.xfail", "xfail"), ("", "skipped")],
+)
+@pytest.mark.parametrize("printed", ["", "partial measurement"])
+def test_unverified_result(
+    history_file, monkeypatch, capsys, kind, status, side, printed
+):
+    skipped = junit_case(
+        outcome=f'<skipped type="{kind}" message="reason"/><system-out>{printed}</system-out>'
+    )
+    parent, fixed = (
+        (skipped, junit_case()) if side == "parent" else (junit_case(), skipped)
+    )
+    junit_run(monkeypatch, (0, parent), (0, fixed))
+    history.main({"1"})
+    with history_file.open() as file:
+        (row,) = csv.DictReader(file)
+    assert row[f"{side}_result"] == status
+    assert "reason" in row[f"{side}_measurement"]
+    assert printed in row[f"{side}_measurement"]
+    assert ("unverified" in capsys.readouterr().err) == (side == "fix")

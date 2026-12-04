@@ -96,3 +96,9 @@ All 50 tests passed, and `mise run check` passed formatting, lint, and type chec
 The package metadata reports `>=3.10`. Installing the wheel on Python 3.9
 fails at dependency resolution. All 50 tests passed against the installed
 wheel on Python 3.10.22.
+
+### Cumulative regression benchmark
+
+The cases vary chain A's insertion length, chain B's gap and missing heavy atoms, and the presence of spectator chains. They compare each returned atom by identity. Supplied atoms must retain their coordinates exactly. Rebuilt atoms must agree with their source in the current run (the last OpenMM minimum, or their initial placement when omitted from relaxation) to within 0.0000001 nm per coordinate. On the reported mixed-chain input the parent mismatched 18 of 36 coordinates. The fix mismatched zero.
+
+The benchmark passed 2/10 cases on `2b0fe80` and 10/10 on `0b3ac2d`. [Cases](../benchmarks/test_mixed_chains.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

@@ -80,3 +80,9 @@ case with an N-terminal insertion. Returning zero at both termini fails both
 multiple-insertion cases in the minimization test with NaNs. In the
 placement test it fails the aligned multiple-insertion case and the rotated
 single-insertion cases.
+
+### Cumulative regression benchmark
+
+Eight terminal cases vary orientation, gap length and which ends need residues. Two internal gaps have symmetric anchors. All ten raised ZeroDivisionError on the parent. With the fix the reconstructed peptide distances ranged from 0.1318 to 0.1387 nm, and each bond's absolute error from 0.1335 nm sets its reference for later runs (0.0001 nm tolerance). The benchmark accepts any placement orientation that yields the requested residues, bonds and equally good or better distances.
+
+The benchmark passed 0/10 cases on `310ce94` and 10/10 on `8acdc9b`. [Cases](../benchmarks/test_gaps.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

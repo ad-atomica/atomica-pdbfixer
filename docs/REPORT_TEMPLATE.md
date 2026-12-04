@@ -21,3 +21,5 @@
 ## Verification
 
 [Give reproducible commands or checks, the expected result, and what you observed on the baseline and with the change.]
+
+[For a behavior improvement, link the regression benchmark cases. Run `mise run benchmark <pre-fix SHA>` and `mise run benchmark` from the checkout containing the cases. Record the before and after measurements with units, which direction is better, the accepted reference and tolerance for each quality metric, any required correctness guarantees, and the outcome of the full benchmark.]

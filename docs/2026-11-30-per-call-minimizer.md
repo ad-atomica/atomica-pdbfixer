@@ -141,3 +141,9 @@ SH
 
 `OPENMM_CPU_THREADS=2 mise run test` passed all 55 tests. `mise run check`
 passed the formatting, lint, and type checks.
+
+### Cumulative regression benchmark
+
+The parent rejected the minimizer keyword in all ten cases. With the fix, complete input, ordinary placement and clash recovery invoked the callback zero, one and two times, respectively. The counts are diagnostic. Each actual minimization must use the supplied callback, and the returned new atoms must match its last minimum within 0.0000001 nm. Explicit defaults matched the omitted argument with zero coordinate difference, and a callback exception preserved the input.
+
+The benchmark passed 0/10 cases on `0b3ac2d` and 10/10 on `62ada07`. [Cases](../benchmarks/test_minimizer.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

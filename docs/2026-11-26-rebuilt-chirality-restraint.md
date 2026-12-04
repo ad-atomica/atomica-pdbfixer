@@ -214,3 +214,9 @@ SH
 
 `OPENMM_CPU_THREADS=2 mise run test` passed all 49 tests. `mise run check`
 passed the formatting, lint, and type checks.
+
+### Cumulative regression benchmark
+
+Five inserted amino acid types use both native and mirrored templates. A separate Thr26 case keeps its deposited carbonyl O as a fourth anchor. Its assembled Cα signed volume was −0.346 before relaxation on both revisions. It finished at −0.604 on the parent and +0.698 with the restraint, matching the positive deposited sign.
+
+The benchmark passed 3/11 cases on `bdf98bc` and 11/11 on `d0099f5`. [Cases](../benchmarks/test_handedness.py) · [Per-case measurements](data/historical-regressions.csv) · [Comparison commands](2026-12-03-manual-regression-benchmark.md#historical-comparisons)

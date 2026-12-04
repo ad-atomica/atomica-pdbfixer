@@ -81,7 +81,7 @@ def key(atom):
 
 
 def positions(atoms, xyz):
-    xyz = np.asarray(xyz.value_in_unit(unit.nanometer))
+    xyz = np.array(xyz.value_in_unit(unit.nanometer), copy=True)
     assert np.isfinite(xyz).all()
     return {key(atom): xyz[atom.index] for atom in atoms}
 
@@ -92,4 +92,14 @@ def atom_positions(fixer):
 
 def assert_preserved(supplied, final):
     """Supplied coordinates are a correctness guarantee, so compare them exactly."""
-    assert all(np.array_equal(final[k], v) for k, v in supplied.items())
+    for atom, xyz in supplied.items():
+        assert atom in final and np.array_equal(final[atom], xyz), (
+            f"Supplied atom changed: {atom}"
+        )
+
+
+def repair_preserving_coordinates(fixer, **kwargs):
+    """Run a repair and verify every supplied atom at its original position."""
+    supplied = atom_positions(fixer)
+    fixer.addMissingAtoms(**kwargs)
+    assert_preserved(supplied, atom_positions(fixer))

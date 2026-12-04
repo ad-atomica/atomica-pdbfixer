@@ -8,6 +8,7 @@ from benchmarks.repair_inputs import (
     delete,
     load,
     prepare,
+    repair_preserving_coordinates,
 )
 
 
@@ -78,7 +79,7 @@ def test_relaxed_handedness_with_deposited_carbonyl():
     prepare(fixer, {})
     top, xyz, _, _ = fixer._addAtomsToTopology(True, True)
     placed = signed_volume(thr26(top), xyz)
-    fixer.addMissingAtoms(seed=1)
+    repair_preserving_coordinates(fixer, seed=1)
     final = signed_volume(thr26(fixer.topology), fixer.positions)
     print(
         f"Thr26 Cα signed volume: deposited {reference:.3f}, placed {placed:.3f}, relaxed {final:.3f}"

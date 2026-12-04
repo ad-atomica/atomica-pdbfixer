@@ -12,6 +12,7 @@ from benchmarks.repair_inputs import (
     load,
     positions,
     prepare,
+    repair_preserving_coordinates,
 )
 
 
@@ -141,7 +142,7 @@ def test_chain_relaxation(prefix, suffix, other_gap, link_error):
 def _relaxed_partners(fixture):
     fixer = load(fixture)
     prepare(fixer, {})
-    fixer.addMissingAtoms(seed=1)
+    repair_preserving_coordinates(fixer, seed=1)
 
     def identity(a):
         return a.residue.chain.id, a.residue.id, a.name

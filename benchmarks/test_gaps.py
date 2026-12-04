@@ -11,6 +11,7 @@ from benchmarks.repair_inputs import (
     bounded_minimizer,
     flanking_gaps,
     prepare,
+    repair_preserving_coordinates,
 )
 from pdbfixer import PDBFixer
 
@@ -81,7 +82,7 @@ def test_zero_direction_internal(gap, bond_errors):
 
 
 def check_gap_repair(fixer, sequence, bond_errors):
-    fixer.addMissingAtoms(seed=1, minimizer=bounded_minimizer)
+    repair_preserving_coordinates(fixer, seed=1, minimizer=bounded_minimizer)
     residues = list(fixer.topology.residues())
     assert [r.name for r in residues] == sequence
     assert [r.id for r in residues] == [str(i + 1) for i in range(len(sequence))]

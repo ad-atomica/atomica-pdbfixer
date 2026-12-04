@@ -12,6 +12,7 @@ from benchmarks.repair_inputs import (
     flanking_gaps,
     load,
     prepare,
+    repair_preserving_coordinates,
 )
 
 
@@ -76,7 +77,7 @@ def test_link_geometry(insert, removed, sites, reference_error):
     )
     delete_atoms(fixer, "MSE", [removed])
     prepare(fixer, flanking_gaps([], insert.split()))
-    fixer.addMissingAtoms(seed=1)
+    repair_preserving_coordinates(fixer, seed=1)
     repaired = site_atoms()
     a, b = repaired[left], repaired[right]
     assert frozenset((a, b)) in {frozenset(bond) for bond in fixer.topology.bonds()}
@@ -120,7 +121,7 @@ def test_nonstandard_peptide_links(prefix, suffix, removed, expected):
     delete(fixer, [a for a in fixer.topology.atoms() if a.name == removed])
     prepare(fixer, flanking_gaps(prefix.split(), suffix.split()))
     relaxed, _, _, _ = fixer._addAtomsToTopology(True, True)
-    fixer.addMissingAtoms(seed=1, minimizer=bounded_minimizer)
+    repair_preserving_coordinates(fixer, seed=1, minimizer=bounded_minimizer)
     for stage, top in (("Relaxation", relaxed), ("Output", fixer.topology)):
         residues = list(top.residues())
         assert [r.name for r in residues] == prefix.split() + ["MSE"] + suffix.split()
@@ -151,7 +152,7 @@ def test_nonstandard_peptide_links_empty_observed_gap():
         [bond for bond in fixer.topology.bonds() if bond[0].residue != bond[1].residue],
     )
     prepare(fixer, {(0, 1): []})
-    fixer.addMissingAtoms(seed=1)
+    repair_preserving_coordinates(fixer, seed=1)
     count = sum(a.residue != b.residue for a, b in fixer.topology.bonds())
     print(f"Inter-residue bonds across the empty gap: {count}")
     assert count == 0

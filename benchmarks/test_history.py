@@ -174,3 +174,84 @@ def test_invalid_case_identity(history_file, monkeypatch, cases):
     with pytest.raises(SystemExit, match="case identity"):
         history.main({"1"})
     assert history_file.read_bytes() == original
+
+
+@pytest.mark.parametrize(
+    "selection", [set(), {"1"}, {"2"}], ids=["full", "same-pr", "other-pr"]
+)
+def test_overlapping_writers(history_file, monkeypatch, selection):
+    comparisons = [*history.COMPARISONS, ("2", "other", "before", "after")]
+    monkeypatch.setattr(history, "COMPARISONS", comparisons)
+    with history_file.open("a", newline="") as file:
+        csv.writer(file).writerow(
+            ("2", "test_sample", "before", "fail", "old", "after", "pass", "old")
+        )
+    worker = """
+import sys
+from pathlib import Path
+from devtools import historical_regressions as h
+h.OUTPUT = Path(sys.argv[1])
+h.COMPARISONS = [("1", "sample", "before", "after"), ("2", "other", "before", "after")]
+def measure(selector, revision):
+    if revision == "before":
+        print("measuring", flush=True)
+        assert sys.stdin.readline().strip() == "finish"
+    return {"first.py::test_case": ("pass", "first writer")}
+h.run = measure
+h.main({"1"})
+"""
+    with subprocess.Popen(
+        [sys.executable, "-c", worker, str(history_file)],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+        cwd=Path(__file__).resolve().parents[1],
+    ) as process:
+        try:
+            assert process.stdout is not None
+            assert process.stdout.readline().strip() == "measuring"
+            original = history_file.read_bytes()
+            junit_run(
+                monkeypatch,
+                (0, junit_case(outcome="<system-out>second writer</system-out>")),
+            )
+            with pytest.raises(SystemExit, match="already running"):
+                history.main(selection)
+            assert history_file.read_bytes() == original
+        finally:
+            process.communicate("finish\n", timeout=20)
+        assert process.returncode == 0
+    history.main({"2"})
+    with history_file.open() as file:
+        assert [r["fix_measurement"] for r in csv.DictReader(file)] == [
+            "first writer",
+            "second writer",
+        ]
+
+
+@pytest.mark.parametrize("initial", [True, False], ids=["existing", "first-run"])
+@pytest.mark.parametrize("failure", ["serialize", "replace"])
+def test_interrupted_publication(history_file, monkeypatch, initial, failure):
+    if not initial:
+        history_file.unlink()
+    original = history_file.read_bytes() if initial else None
+    junit_run(monkeypatch, (0, junit_case()))
+
+    def partial(writer, rows):
+        writer.writerow(rows[0])
+        raise OSError("interrupted write")
+
+    def stopped(*args):
+        raise OSError("interrupted rename")
+
+    with monkeypatch.context() as patch:
+        if failure == "serialize":
+            patch.setattr(csv.DictWriter, "writerows", partial)
+        else:
+            patch.setattr(Path, "replace", stopped)
+        with pytest.raises(OSError, match="interrupted"):
+            history.main(set())
+    assert (history_file.read_bytes() if history_file.exists() else None) == original
+    history.main(set())
+    with history_file.open() as file:
+        assert [r["fix_result"] for r in csv.DictReader(file)] == ["pass"]

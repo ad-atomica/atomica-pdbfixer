@@ -18,6 +18,8 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from filelock import FileLock, Timeout
+
 REPO = Path(__file__).resolve().parents[1]
 OUTPUT = REPO / "docs" / "data" / "historical-regressions.csv"
 FIELDS = [
@@ -130,6 +132,14 @@ def run(selector, revision):
 
 
 def main(selected):
+    try:
+        with FileLock(str(OUTPUT) + ".lock", timeout=0):
+            refresh(selected)
+    except Timeout as exc:
+        raise SystemExit(f"A history refresh is already running for {OUTPUT}") from exc
+
+
+def refresh(selected):
     previous = []
     known = {pr for pr, *_ in COMPARISONS}
     if selected - known:
@@ -171,10 +181,13 @@ def main(selected):
                 )
             values = (pr, case, parent, *before[case], fix or WORKING_TREE, *fixed)
             rows.append(dict(zip(FIELDS, values, strict=True)))
-    with OUTPUT.open("w", newline="") as file:
-        writer = csv.DictWriter(file, FIELDS, lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+    with tempfile.TemporaryDirectory(dir=OUTPUT.parent, prefix=".history-") as tmp:
+        staged = Path(tmp) / OUTPUT.name
+        with staged.open("w", newline="") as file:
+            writer = csv.DictWriter(file, FIELDS, lineterminator="\n")
+            writer.writeheader()
+            writer.writerows(rows)
+        staged.replace(OUTPUT)
 
 
 if __name__ == "__main__":

@@ -42,6 +42,7 @@ import sys
 from collections import defaultdict
 from http.client import HTTPException
 from io import StringIO
+from itertools import pairwise
 from urllib.request import urlopen
 
 import numpy as np
@@ -1395,12 +1396,15 @@ class PDBFixer:
         """
         if len(self.nonstandardResidues) > 0:
             deleteAtoms = []
+            converted = {}
 
             # Find atoms that should be deleted.
 
             for residue, replaceWith in self.nonstandardResidues:
-                residue.name = replaceWith
                 template = self._getTemplate(replaceWith)
+                if replaceWith in proteinResidues and residue.name != replaceWith:
+                    converted[residue] = template
+                residue.name = replaceWith
                 standardAtoms = {atom.name for atom in template.topology.atoms()}
                 for atom in residue.atoms():
                     if (
@@ -1409,12 +1413,66 @@ class PDBFixer:
                     ):
                         deleteAtoms.append(atom)
 
+            self._restoreConvertedBackboneBonds(converted)
+
             # Delete them.
 
             modeller = app.Modeller(self.topology, self.positions)
             modeller.delete(deleteAtoms)
             self.topology = modeller.topology
             self.positions = modeller.positions
+
+    def _restoreConvertedBackboneBonds(self, converted):
+        """Restore retained backbone bonds incident to residues just converted to amino acids."""
+        if not converted:
+            return
+        bonds = {frozenset(bond) for bond in self.topology.bonds()}
+
+        def addBond(a, b):
+            pair = frozenset((a, b))
+            if pair not in bonds:
+                self.topology.addBond(a, b)
+                bonds.add(pair)
+
+        # Match names and elements in the destination template. At this point the
+        # residues still have their original identities and Modeller will retain these bonds.
+        backbone = {"N", "CA", "C", "O", "OXT"}
+        for residue, template in converted.items():
+            atoms = {(a.name, a.element): a for a in residue.atoms()}
+            for t1, t2 in template.topology.bonds():
+                if t1.name in backbone and t2.name in backbone:
+                    a = atoms.get((t1.name, t1.element))
+                    b = atoms.get((t2.name, t2.element))
+                    if a is not None and b is not None:
+                        addBond(a, b)
+
+        def findAtom(residue, name, element):
+            return next(
+                (a for a in residue.atoms() if a.name == name and a.element == element),
+                None,
+            )
+
+        gaps = getattr(self, "missingResidues", {})
+        for chain in self.topology.chains():
+            for index, (left, right) in enumerate(pairwise(chain.residues()), start=1):
+                if left not in converted and right not in converted:
+                    continue
+                if gaps.get((chain.index, index)) or any(
+                    substitutions.get(r.name, r.name) not in proteinResidues
+                    for r in (left, right)
+                ):
+                    continue
+                carbon = findAtom(left, "C", app.element.carbon)
+                nitrogen = findAtom(right, "N", app.element.nitrogen)
+                if carbon is not None and nitrogen is not None:
+                    separation = (
+                        self.positions[carbon.index] - self.positions[nitrogen.index]
+                    )
+                    if (
+                        unit.norm(separation)
+                        <= _carbonyl.maxPeptideLength * unit.nanometer
+                    ):
+                        addBond(carbon, nitrogen)
 
     def applyMutations(self, mutations, chain_id):
         """Apply a list of amino acid substitutions to make a mutant protein.

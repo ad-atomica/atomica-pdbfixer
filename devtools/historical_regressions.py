@@ -10,6 +10,7 @@ With PR numbers, only those rows are rerun and the others are kept.
 
 import csv
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -69,15 +70,27 @@ def run(selector, revision):
         report = Path(tmp) / "report.xml"
         env = dict(
             os.environ,
-            PYTEST_ADDOPTS=f"-k {selector} --junitxml={report} -o junit_logging=system-out",
+            PYTEST_ADDOPTS=shlex.join(
+                [
+                    "-k",
+                    selector,
+                    f"--junitxml={report}",
+                    "-o",
+                    "junit_logging=system-out",
+                ]
+            ),
         )
-        subprocess.run(
+        completed = subprocess.run(
             ["bash", "devtools/run_regression_benchmark.sh", *filter(None, [revision])],
             cwd=REPO,
             env=env,
             stdout=subprocess.DEVNULL,
             check=False,
         )
+        if completed.returncode not in (0, 1):
+            sys.exit(
+                f"{selector} on {revision or WORKING_TREE}: pytest exited {completed.returncode}"
+            )
         if not report.exists():
             sys.exit(f"The benchmark on {revision or WORKING_TREE} wrote no report")
         results = {}
@@ -85,6 +98,13 @@ def run(selector, revision):
             problem = case.find("failure")
             if problem is None:
                 problem = case.find("error")
+                if (
+                    problem is not None
+                    and problem.get("message") == "collection failure"
+                ):
+                    sys.exit(
+                        f"Collection failed for {selector} on {revision or WORKING_TREE}"
+                    )
             printed = measurements(case.findtext("system-out") or "")
             if printed or problem is None:
                 measurement = " | ".join(printed)
@@ -94,14 +114,28 @@ def run(selector, revision):
                 "pass" if problem is None else "fail",
                 measurement,
             )
+        if not results:
+            sys.exit(f"No cases collected for {selector} on {revision or WORKING_TREE}")
         return results
 
 
 def main(selected):
     previous = []
-    if selected and OUTPUT.exists():
+    known = {pr for pr, *_ in COMPARISONS}
+    if selected - known:
+        sys.exit(f"Unknown comparisons: {', '.join(sorted(selected - known))}")
+    if selected and selected != known:
+        if not OUTPUT.exists():
+            sys.exit(
+                "A partial refresh needs existing history. Run a full refresh first."
+            )
         with OUTPUT.open(newline="") as file:
             previous = list(csv.DictReader(file))
+        recorded = {row["pr"] for row in previous}
+        if (known - selected) - recorded or recorded - known:
+            sys.exit(
+                "Existing comparisons differ from the partial refresh. Run a full refresh first."
+            )
     # Each run extracts its own source and writes its own report, so they can overlap.
     with ThreadPoolExecutor() as pool:
         jobs = {

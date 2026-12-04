@@ -1765,8 +1765,13 @@ class PDBFixer:
         else:
             # Start each rebuilt carbonyl O in its observed peptide plane.
 
+            observedBonds = (
+                (existingAtomMap[a], existingAtomMap[b])
+                for a, b in self.topology.bonds()
+                if a in existingAtomMap and b in existingAtomMap
+            )
             _carbonyl.placeCarbonylOxygens(
-                newTopology, newPositions, newAtoms, self._getTemplate
+                newTopology, newPositions, newAtoms, self._getTemplate, observedBonds
             )
 
             # Create a System for energy minimizing it.

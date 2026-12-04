@@ -100,6 +100,10 @@ def _endChainAtThreonine(fixer):
     return [_threonineO(fixer), isoleucine]
 
 
+def _removePeptideBond(fixer):
+    return [_threonineO(fixer), (_atom(fixer, "THR", "C"), _atom(fixer, "ILE", "N"))]
+
+
 def _removeNitrogen(fixer):
     # The distance check may also reject the rebuilt N, depending on the template.
     return [_threonineO(fixer), _atom(fixer, "ILE", "N")]
@@ -139,6 +143,7 @@ def _nameHydroxylO(fixer):
     "prepare",
     [
         pytest.param(_endChainAtThreonine, id="endChainAtThreonine"),
+        pytest.param(_removePeptideBond, id="removedPeptideBond"),
         pytest.param(_removeNitrogen, id="removeNitrogen"),
         pytest.param(_moveNitrogenAcrossGap, id="moveNitrogenAcrossGap"),
         pytest.param(_makeNitrogenCollinear, id="makeNitrogenCollinear"),
@@ -149,11 +154,16 @@ def _nameHydroxylO(fixer):
 def test_keeps_template_oxygen_without_an_observed_peptide_plane(prepare):
     fixer = _calmodulinPeptide()
     _deleteAndFindMissingAtoms(fixer, prepare(fixer))
-    topology, positions, newAtoms, _ = fixer._addAtomsToTopology(True, True)
+    topology, positions, newAtoms, observed = fixer._addAtomsToTopology(True, True)
     assert any(atom.name == "O" and atom.residue.index == 0 for atom in newAtoms)
     templatePositions = list(positions)
 
-    placeCarbonylOxygens(topology, positions, newAtoms, fixer._getTemplate)
+    bonds = (
+        (observed[a], observed[b])
+        for a, b in fixer.topology.bonds()
+        if a in observed and b in observed
+    )
+    placeCarbonylOxygens(topology, positions, newAtoms, fixer._getTemplate, bonds)
     assert list(positions) == templatePositions
 
 

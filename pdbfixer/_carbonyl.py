@@ -9,10 +9,9 @@ A candidate O must have C as its sole template neighbor, with C also bonded to C
 A specified C-O bond order must be double.  A registered template may name a side-chain oxygen O, and one without bonds keeps every new
 O at its fitted template position.
 
-The peptide bond is read from the relaxation topology, so this module uses the bonds that the
-relaxation applies.  A residue inserted after C bonds a new N to it, which falls back to the
-template position.  createStandardBonds() also bonds observed residues across an unresolved gap, so
-a C-N distance longer than maxPeptideLength falls back as well.
+The relaxation topology identifies the peptide partner after any insertions. Both C–N and C–CA
+must also be present in the supplied topology. Standard bonds inferred during the rebuild can
+span an unresolved gap or replace a link the caller deliberately removed.
 """
 
 from __future__ import annotations
@@ -72,15 +71,15 @@ def placeCarbonylOxygens(
     positions: unit.Quantity,
     newAtoms: Iterable[app.Atom],
     getTemplate: Callable[[str], Template | None],
+    observedBonds: Iterable[tuple[app.Atom, app.Atom]],
 ) -> None:
     """Move each new O whose observed C, CA, and peptide N define a plane into that plane.
 
-    An atom is observed if it is not in newAtoms.  The O goes carbonylLength from C, opposite the
+    observedBonds contains supplied bonds mapped to their atoms in the relaxation topology.
+    The O goes carbonylLength from C, opposite the
     sum of the unit vectors from C to CA and to N.  positions is modified in place.  Any other new O
     keeps its position.
     """
-    newAtoms = list(newAtoms)
-    newAtomSet = set(newAtoms)
     oxygens = [
         atom
         for atom in newAtoms
@@ -88,6 +87,7 @@ def placeCarbonylOxygens(
     ]
     if not oxygens:
         return
+    supplied = {frozenset(bond) for bond in observedBonds}
     links = defaultdict(set)
     for atom1, atom2 in topology.bonds():
         if atom1.residue != atom2.residue:
@@ -102,8 +102,7 @@ def placeCarbonylOxygens(
             or alphaCarbon is None
             or carbon.element != app.element.carbon
             or alphaCarbon.element != app.element.carbon
-            or carbon in newAtomSet
-            or alphaCarbon in newAtomSet
+            or frozenset((carbon, alphaCarbon)) not in supplied
         ):
             continue
         nitrogens = [
@@ -111,7 +110,7 @@ def placeCarbonylOxygens(
             for atom in links.get(carbon, ())
             if atom.name == "N" and atom.element == app.element.nitrogen
         ]
-        if len(nitrogens) != 1 or nitrogens[0] in newAtomSet:
+        if len(nitrogens) != 1 or frozenset((carbon, nitrogens[0])) not in supplied:
             continue
         cPosition, caPosition, nPosition = np.array(
             [

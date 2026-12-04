@@ -24,7 +24,7 @@ After `mise run setup`, `mise run benchmark` passed all 115 cases. `mise run ben
 
 ### Historical comparisons
 
-Each row below runs just that improvement's cases against its own parent and fixed revision. Across those separate parent runs, 119 cases reproduced a failure and 36 passed. A fix measured as the working tree has not merged yet, so its own commit cannot name its SHA. The per-case data records measurements and any exception that prevented a measurement. `devtools/historical_regressions.py` reruns every row and rewrites the data, and `devtools/historical_regressions.py 8` reruns only that PR's row. [Per-case results](data/historical-regressions.csv)
+Each row below runs just that improvement's cases against its own parent and fixed revision. Across those separate parent runs, 124 cases reproduced a failure and 41 passed. A fix measured as the working tree has not merged yet, so its own commit cannot name its SHA. The per-case data records measurements and any exception that prevented a measurement. `devtools/historical_regressions.py` reruns every row and rewrites the data, and `devtools/historical_regressions.py 8` reruns only that PR's row. [Per-case results](data/historical-regressions.csv)
 
 Run a row by hand by setting pytest's selector before each invocation. For example, the coordinate-copy comparison uses the following commands.
 
@@ -49,6 +49,7 @@ PYTEST_ADDOPTS="-k test_copy_minimum" mise run benchmark 0b3ac2d
 | [#59 Registered oxygen connectivity](2026-12-04-registered-oxygen.md) | `test_registered_oxygen` | `db2300e` | 3/10 | `6f936e4` | 10/10 |
 | [#60 Observed anchor elements](2026-12-04-anchor-elements.md) | `test_carbonyl_anchor_elements` | `6f936e4` | 1/10 | `a0cb6af` | 10/10 |
 | [#61 Resolved peptide planes](2026-12-04-plane-resolution.md) | `test_plane_resolution` | `a0cb6af` | 3/10 | `d4be1e8` | 10/10 |
-| [#62 Converted backbone bonds](2026-12-04-conversion-backbone.md) | `test_conversion_backbone` | `d4be1e8` | 0/10 | working tree | 10/10 |
+| [#62 Converted backbone bonds](2026-12-04-conversion-backbone.md) | `test_conversion_backbone` | `d4be1e8` | 0/10 | `68cd1f0` | 10/10 |
+| [#63 Supplied backbone bonds](2026-12-04-observed-bonds.md) | `test_observed_bonds` | `68cd1f0` | 5/10 | working tree | 10/10 |
 
 The measurements used Python 3.12.16, NumPy 2.5.5 and OpenMM 8.6.1 on Linux x86-64. Minimized structures use the Reference platform, with seed 42 for the carbonyl repairs and seed 1 otherwise. Structure data comes from the checked-in 1CLL, 4INS, 1F88 and 1VII fragments or the fork's small peptide and mixed-chain fixtures. The input-handling cases use in-memory streams and UI callbacks. The distribution cases build and install the selected revision in temporary directories with the setup environment and network access disabled for uv.

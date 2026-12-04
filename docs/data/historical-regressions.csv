@@ -144,13 +144,23 @@ pr,case,parent_revision,parent_result,parent_measurement,fix_revision,fix_result
 61,test_plane_resolution[resolved-plus],a0cb6af,pass,"initial O shift 0.346845 nm | O distance from bisector (nm) error 1.99243e-15 (reference 0, tolerance 1e-10)",d4be1e8,pass,"initial O shift 0.346845 nm | O distance from bisector (nm) error 1.99243e-15 (reference 0, tolerance 1e-10)"
 61,test_plane_resolution[resolved-minus],a0cb6af,pass,"initial O shift 0.191758 nm | O distance from bisector (nm) error 6.95907e-15 (reference 0, tolerance 1e-10)",d4be1e8,pass,"initial O shift 0.191758 nm | O distance from bisector (nm) error 6.95907e-15 (reference 0, tolerance 1e-10)"
 61,test_plane_resolution[right-angle],a0cb6af,pass,"initial O shift 0.362991 nm | O distance from bisector (nm) error 4.44089e-16 (reference 0, tolerance 1e-10)",d4be1e8,pass,"initial O shift 0.362991 nm | O distance from bisector (nm) error 4.44089e-16 (reference 0, tolerance 1e-10)"
-62,test_conversion_backbone[TPO-ILE-none-True],d4be1e8,fail,"converted C–N link count 1, expected 1",working tree,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
-62,test_conversion_backbone[THR-DIL-none-True],d4be1e8,fail,"converted C–N link count 0, expected 1",working tree,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
-62,test_conversion_backbone[TPO-DIL-none-True],d4be1e8,fail,"converted C–N link count 0, expected 1",working tree,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
-62,test_conversion_backbone[THR-DIL-insertion-code-True],d4be1e8,fail,"converted C–N link count 0, expected 1",working tree,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
-62,test_conversion_backbone[THR-DIL-separate-chains-False],d4be1e8,fail,"converted C–N link count 0, expected 0",working tree,pass,"converted C–N link count 0, expected 0"
-62,test_conversion_backbone[THR-DIL-far-False],d4be1e8,fail,"converted C–N link count 0, expected 0",working tree,pass,"converted C–N link count 0, expected 0"
-62,test_conversion_backbone[THR-DIL-scheduled-gap-False],d4be1e8,fail,"converted C–N link count 0, expected 0",working tree,pass,"converted C–N link count 0, expected 0"
-62,test_conversion_backbone[LIG-DIL-none-False],d4be1e8,fail,"converted C–N link count 0, expected 0",working tree,pass,"converted C–N link count 0, expected 0"
-62,test_conversion_backbone[THR-DIL-existing-link-True],d4be1e8,fail,"converted C–N link count 1, expected 1",working tree,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
-62,test_conversion_backbone[THR-DIL-unrelated-deletion-True],d4be1e8,fail,"converted C–N link count 0, expected 1",working tree,pass,"converted C–N link count 1, expected 1"
+62,test_conversion_backbone[TPO-ILE-none-True],d4be1e8,fail,"converted C–N link count 1, expected 1",68cd1f0,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
+62,test_conversion_backbone[THR-DIL-none-True],d4be1e8,fail,"converted C–N link count 0, expected 1",68cd1f0,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
+62,test_conversion_backbone[TPO-DIL-none-True],d4be1e8,fail,"converted C–N link count 0, expected 1",68cd1f0,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
+62,test_conversion_backbone[THR-DIL-insertion-code-True],d4be1e8,fail,"converted C–N link count 0, expected 1",68cd1f0,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
+62,test_conversion_backbone[THR-DIL-separate-chains-False],d4be1e8,fail,"converted C–N link count 0, expected 0",68cd1f0,pass,"converted C–N link count 0, expected 0"
+62,test_conversion_backbone[THR-DIL-far-False],d4be1e8,fail,"converted C–N link count 0, expected 0",68cd1f0,pass,"converted C–N link count 0, expected 0"
+62,test_conversion_backbone[THR-DIL-scheduled-gap-False],d4be1e8,fail,"converted C–N link count 0, expected 0",68cd1f0,pass,"converted C–N link count 0, expected 0"
+62,test_conversion_backbone[LIG-DIL-none-False],d4be1e8,fail,"converted C–N link count 0, expected 0",68cd1f0,pass,"converted C–N link count 0, expected 0"
+62,test_conversion_backbone[THR-DIL-existing-link-True],d4be1e8,fail,"converted C–N link count 1, expected 1",68cd1f0,pass,"converted C–N link count 1, expected 1 | initial O shift 0.362975 nm | final O error 0.005212 nm"
+62,test_conversion_backbone[THR-DIL-unrelated-deletion-True],d4be1e8,fail,"converted C–N link count 0, expected 1",68cd1f0,pass,"converted C–N link count 1, expected 1"
+63,test_observed_bonds[removed-cn-False],68cd1f0,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
+63,test_observed_bonds[removed-ca-c-False],68cd1f0,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
+63,test_observed_bonds[both-removed-False],68cd1f0,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
+63,test_observed_bonds[converted-then-cut-False],68cd1f0,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
+63,test_observed_bonds[ligand-cut-False],68cd1f0,pass,initial O shift 0.000000 nm,working tree,pass,initial O shift 0.000000 nm
+63,test_observed_bonds[insertion-code-cut-False],68cd1f0,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
+63,test_observed_bonds[intact-True],68cd1f0,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)",working tree,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)"
+63,test_observed_bonds[reversed-link-True],68cd1f0,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)",working tree,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)"
+63,test_observed_bonds[unrelated-cut-True],68cd1f0,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)",working tree,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)"
+63,test_observed_bonds[converted-intact-True],68cd1f0,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)",working tree,pass,"initial O shift 0.362975 nm | final O error (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)"

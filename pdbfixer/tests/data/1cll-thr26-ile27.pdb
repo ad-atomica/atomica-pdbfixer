@@ -1,0 +1,18 @@
+REMARK   1 HEAVY ATOMS OF CHAIN A RESIDUES 26-27 FROM PDB ENTRY 1CLL
+ATOM      1  N   THR A  26      -1.468  45.522  22.517  1.00  0.00           N
+ATOM      2  CA  THR A  26      -0.742  45.570  21.225  1.00  0.00           C
+ATOM      3  C   THR A  26       0.732  45.703  21.494  1.00  0.00           C
+ATOM      4  O   THR A  26       1.230  46.259  22.472  1.00  0.00           O
+ATOM      5  CB  THR A  26      -1.250  46.702  20.252  1.00  0.00           C
+ATOM      6  OG1 THR A  26      -0.824  47.960  20.889  1.00  0.00           O
+ATOM      7  CG2 THR A  26      -2.752  46.752  19.973  1.00  0.00           C
+ATOM      8  N   ILE A  27       1.487  45.176  20.498  1.00  0.00           N
+ATOM      9  CA  ILE A  27       2.948  45.226  20.545  1.00  0.00           C
+ATOM     10  C   ILE A  27       3.373  46.196  19.430  1.00  0.00           C
+ATOM     11  O   ILE A  27       2.968  46.058  18.283  1.00  0.00           O
+ATOM     12  CB  ILE A  27       3.631  43.828  20.356  1.00  0.00           C
+ATOM     13  CG1 ILE A  27       3.061  42.772  21.322  1.00  0.00           C
+ATOM     14  CG2 ILE A  27       5.170  44.038  20.518  1.00  0.00           C
+ATOM     15  CD1 ILE A  27       3.357  41.298  20.894  1.00  0.00           C
+TER      16      ILE A  27
+END

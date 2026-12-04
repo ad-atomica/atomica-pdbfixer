@@ -36,9 +36,10 @@ carbonylLength = 0.1229  # nm
 
 maxPeptideLength = 0.2  # nm
 
-# Below this sine of the CA-C-N angle, the three atoms do not define a plane.
+# Require a transverse separation of ten 0.001 Å PDB coordinate increments.
+# Near an extended CA-C-N angle, rounding can reverse the bisector.
 
-minPlaneSine = 1e-6
+minPlaneHeight = 0.001  # nm
 
 
 def hasCarbonylFrame(template: Template | None) -> bool:
@@ -120,11 +121,11 @@ def placeCarbonylOxygens(
         )
         toCA, toN = caPosition - cPosition, nPosition - cPosition
         lengthCA, lengthN = np.linalg.norm(toCA), np.linalg.norm(toN)
-        # The relative cross product also rejects a zero-length vector.
-        if (
-            lengthN > maxPeptideLength
-            or np.linalg.norm(np.cross(toCA, toN)) <= minPlaneSine * lengthCA * lengthN
-        ):
+        # Cross-product magnitude divided by the longer bond gives the transverse
+        # separation of the shorter bond from its axis. A zero-length bond also fails.
+        if lengthN > maxPeptideLength or np.linalg.norm(
+            np.cross(toCA, toN)
+        ) <= minPlaneHeight * max(lengthCA, lengthN):
             continue
         direction = -(toCA / lengthCA + toN / lengthN)
         oPosition = cPosition + carbonylLength * direction / np.linalg.norm(direction)

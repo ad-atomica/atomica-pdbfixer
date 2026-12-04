@@ -47,7 +47,8 @@ COMPARISONS = [
     ("21", "test_distribution", "a82bf59", "600f491"),
     ("30", "test_carbonyl_oxygen", "600f491", "db2300e"),
     ("59", "test_registered_oxygen", "db2300e", "6f936e4"),
-    ("60", "test_carbonyl_anchor_elements", "6f936e4", None),
+    ("60", "test_carbonyl_anchor_elements", "6f936e4", "a0cb6af"),
+    ("61", "test_plane_resolution", "a0cb6af", None),
 ]
 
 

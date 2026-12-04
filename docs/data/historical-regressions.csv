@@ -124,13 +124,23 @@ pr,case,parent_revision,parent_result,parent_measurement,fix_revision,fix_result
 59,test_registered_oxygen[explicit-double],db2300e,pass,"initial O shift 0.188556 nm | initial O position (nm) error 0 (reference 0, tolerance 1e-10)",6f936e4,pass,"initial O shift 0.188556 nm | initial O position (nm) error 0 (reference 0, tolerance 1e-10)"
 59,test_registered_oxygen[double-type],db2300e,pass,"initial O shift 0.188556 nm | initial O position (nm) error 0 (reference 0, tolerance 1e-10)",6f936e4,pass,"initial O shift 0.188556 nm | initial O position (nm) error 0 (reference 0, tolerance 1e-10)"
 59,test_registered_oxygen[unspecified-carbonyl],db2300e,pass,"initial O shift 0.188556 nm | initial O position (nm) error 0 (reference 0, tolerance 1e-10)",6f936e4,pass,"initial O shift 0.188556 nm | initial O position (nm) error 0 (reference 0, tolerance 1e-10)"
-60,test_carbonyl_anchor_elements[N-C],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[N-O],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[N-S],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[CA-N],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[CA-O],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[CA-Ca],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[C-N],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[C-S],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[C-O],6f936e4,fail,initial O shift 0.362975 nm,working tree,pass,initial O shift 0.000000 nm
-60,test_carbonyl_anchor_elements[N-N],6f936e4,pass,"initial O shift 0.362975 nm | O error from deposit (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)",working tree,pass,"initial O shift 0.362975 nm | O error from deposit (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)"
+60,test_carbonyl_anchor_elements[N-C],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[N-O],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[N-S],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[CA-N],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[CA-O],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[CA-Ca],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[C-N],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[C-S],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[C-O],6f936e4,fail,initial O shift 0.362975 nm,a0cb6af,pass,initial O shift 0.000000 nm
+60,test_carbonyl_anchor_elements[N-N],6f936e4,pass,"initial O shift 0.362975 nm | O error from deposit (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)",a0cb6af,pass,"initial O shift 0.362975 nm | O error from deposit (nm) error 0.00521158 (reference 0.00522, tolerance 0.0001)"
+61,test_plane_resolution[extended-plus],a0cb6af,fail,initial O shift 0.345941 nm,working tree,pass,initial O shift 0.000000 nm
+61,test_plane_resolution[extended-minus],a0cb6af,fail,initial O shift 0.190079 nm,working tree,pass,initial O shift 0.000000 nm
+61,test_plane_resolution[extended-five-digits],a0cb6af,fail,initial O shift 0.346016 nm,working tree,pass,initial O shift 0.000000 nm
+61,test_plane_resolution[same-direction],a0cb6af,fail,initial O shift 0.335096 nm,working tree,pass,initial O shift 0.000000 nm
+61,test_plane_resolution[long-cn],a0cb6af,fail,initial O shift 0.345935 nm,working tree,pass,initial O shift 0.000000 nm
+61,test_plane_resolution[short-cn],a0cb6af,fail,initial O shift 0.190090 nm,working tree,pass,initial O shift 0.000000 nm
+61,test_plane_resolution[nearly-coincident],a0cb6af,fail,initial O shift 0.362991 nm,working tree,pass,initial O shift 0.000000 nm
+61,test_plane_resolution[resolved-plus],a0cb6af,pass,"initial O shift 0.346845 nm | O distance from bisector (nm) error 1.99243e-15 (reference 0, tolerance 1e-10)",working tree,pass,"initial O shift 0.346845 nm | O distance from bisector (nm) error 1.99243e-15 (reference 0, tolerance 1e-10)"
+61,test_plane_resolution[resolved-minus],a0cb6af,pass,"initial O shift 0.191758 nm | O distance from bisector (nm) error 6.95907e-15 (reference 0, tolerance 1e-10)",working tree,pass,"initial O shift 0.191758 nm | O distance from bisector (nm) error 6.95907e-15 (reference 0, tolerance 1e-10)"
+61,test_plane_resolution[right-angle],a0cb6af,pass,"initial O shift 0.362991 nm | O distance from bisector (nm) error 4.44089e-16 (reference 0, tolerance 1e-10)",working tree,pass,"initial O shift 0.362991 nm | O distance from bisector (nm) error 4.44089e-16 (reference 0, tolerance 1e-10)"
